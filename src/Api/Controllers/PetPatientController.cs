@@ -22,22 +22,30 @@ public class PetPatientController(
         return petPatients.Select(PetPatientDto.FromDomainModel).ToList();
     }
 
+    [HttpPost("/filter")]
+    public async Task<ActionResult<IReadOnlyList<PetPatientDto>>> FilterPetPatients(
+        [FromBody] SearchPetPatientDto request,
+        CancellationToken cancellationToken)
+    {
+        var petPatients = await petPatientQueries.Filter(
+            request.MicrochipId,
+            request.Name,
+            request.Species,
+            request.AgeYearsFrom,
+            request.AgeYearsTo,
+            request.IsVaccinated,
+            request.CreatedAtFrom,
+            request.CreatedAtTo,
+            cancellationToken);
+
+        return petPatients.Select(PetPatientDto.FromDomainModel).ToList();
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PetPatientDto>> GetById(Guid id,
         CancellationToken cancellationToken)
     {
         var petPatient = await petPatientQueries.GetById(new PetPatientId(id), cancellationToken);
-
-        return petPatient.Match<ActionResult<PetPatientDto>>(
-            p => PetPatientDto.FromDomainModel(p),
-            () => NotFound());
-    }
-
-    [HttpGet("microchip-id/{microchipId}")]
-    public async Task<ActionResult<PetPatientDto>> GetPetPatientByMicrochipId(string microchipId,
-        CancellationToken cancellationToken)
-    {
-        var petPatient = await petPatientQueries.GetByMicrochipId(microchipId, cancellationToken);
 
         return petPatient.Match<ActionResult<PetPatientDto>>(
             p => PetPatientDto.FromDomainModel(p),
@@ -52,10 +60,12 @@ public class PetPatientController(
         var input = new CreatePetPatientCommand
         {
             MicrochipId = request.MicrochipId,
+            Description = request.Description,
             Name = request.Name,
             Species = request.Species,
             AgeYears = request.AgeYears,
-            IsVaccinated = request.IsVaccinated
+            IsVaccinated = request.IsVaccinated,
+            Attributes = request.Attributes ?? PetPatientAttributes.Empty()
         };
 
         var result = await sender.Send(input, cancellationToken);
@@ -74,10 +84,12 @@ public class PetPatientController(
         {
             Id = id,
             MicrochipId = request.MicrochipId,
+            Description = request.Description,
             Name = request.Name,
             Species = request.Species,
             AgeYears = request.AgeYears,
-            IsVaccinated = request.IsVaccinated
+            IsVaccinated = request.IsVaccinated,
+            Attributes = request.Attributes ?? PetPatientAttributes.Empty()
         };
 
         var result = await sender.Send(input, cancellationToken);

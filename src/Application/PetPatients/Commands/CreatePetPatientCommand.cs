@@ -9,10 +9,12 @@ namespace Application.PetPatients.Commands;
 public record CreatePetPatientCommand : IRequest<Either<PetPatientException, PetPatient>>
 {
     public required string MicrochipId { get; init; }
+    public required string Description { get; init; }
     public required string Name { get; init; }
     public required Species Species { get; init; }
     public required int AgeYears { get; init; }
     public required bool IsVaccinated { get; init; }
+    public PetPatientAttributes Attributes { get; init; } = PetPatientAttributes.Empty();
 }
 
 public class CreatePetPatientCommandHandler(IPetPatientRepository petPatientRepository)
@@ -38,11 +40,13 @@ public class CreatePetPatientCommandHandler(IPetPatientRepository petPatientRepo
         {
             var petPatient = PetPatient.New(
                 PetPatientId.New(),
+                request.MicrochipId,
+                request.Description,
                 request.Name,
                 request.Species,
                 request.AgeYears,
                 request.IsVaccinated,
-                request.MicrochipId);
+                request.Attributes);
             return await petPatientRepository.Add(petPatient, cancellationToken);
         }
         catch (Exception exception)

@@ -11,10 +11,12 @@ public record UpdatePetPatientCommand : IRequest<Either<PetPatientException, Pet
 {
     public required Guid Id { get; init; }
     public required string MicrochipId { get; init; }
+    public required string Description { get; init; }
     public required string Name { get; init; }
     public required Species Species { get; init; }
     public required int AgeYears { get; init; }
     public required bool IsVaccinated { get; init; }
+    public PetPatientAttributes Attributes { get; init; } = PetPatientAttributes.Empty();
 }
 
 public class UpdatePetPatientCommandHandler(IPetPatientRepository petPatientRepository)
@@ -53,11 +55,13 @@ public class UpdatePetPatientCommandHandler(IPetPatientRepository petPatientRepo
         try
         {
             petPatient.UpdateDetails(
+                request.MicrochipId,
+                request.Description,
                 request.Name,
                 request.Species,
                 request.AgeYears,
                 request.IsVaccinated,
-                request.MicrochipId);
+                request.Attributes);
 
             return await petPatientRepository.Update(petPatient, cancellationToken);
         }

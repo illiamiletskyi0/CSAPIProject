@@ -25,7 +25,6 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.PetPatients.PetPatient", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -38,6 +37,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
 
                     b.Property<bool>("IsVaccinated")
                         .HasColumnType("boolean")
@@ -58,6 +62,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("varchar(50)")
                         .HasColumnName("species");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("Id")
                         .HasName("pk_pet_patients");
 
@@ -66,6 +74,38 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("ix_pet_patients_microchip_id");
 
                     b.ToTable("pet_patients", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.PetPatients.PetPatient", b =>
+                {
+                    b.OwnsOne("Domain.PetPatients.PetPatientAttributes", "Attributes", b1 =>
+                        {
+                            b1.Property<Guid>("PetPatientId");
+
+                            b1.Property<string>("Allergies")
+                                .HasJsonPropertyName("allergies");
+
+                            b1.Property<string>("Breed")
+                                .HasJsonPropertyName("breed");
+
+                            b1.Property<decimal?>("WeightKg")
+                                .HasJsonPropertyName("weight_kg");
+
+                            b1.HasKey("PetPatientId");
+
+                            b1.ToTable("pet_patients");
+
+                            b1
+                                .ToJson("attributes")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PetPatientId")
+                                .HasConstraintName("fk_pet_patients_pet_patients_id");
+                        });
+
+                    b.Navigation("Attributes")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
