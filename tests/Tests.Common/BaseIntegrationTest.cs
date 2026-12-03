@@ -24,11 +24,10 @@ public abstract class BaseIntegrationTest :
     {
         var scope = factory.Services.CreateScope();
         Context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        Client = factory.WithWebHostBuilderMock()
-            .CreateClient(new WebApplicationFactoryClientOptions
-            {
-                AllowAutoRedirect = false
-            });
+        Client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
         Client.DefaultRequestHeaders.Authorization = new
             AuthenticationHeaderValue(scheme: "TestScheme");
     }

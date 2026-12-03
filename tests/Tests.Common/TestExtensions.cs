@@ -1,31 +1,10 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Tests.Common;
-
-public static class TestExtensions
-{
-    public static WebApplicationFactory<Program> WithWebHostBuilderMock(
-        this IntegrationTestWebFactory factory)
-    {
-        return factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureTestServices(services =>
-            {
-                services
-                    .AddAuthentication(defaultScheme: TestAuthHandler.SchemeName)
-                    .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
-                        TestAuthHandler.SchemeName, _ => { });
-            });
-        });
-    }
-}
 
 public class TestAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
