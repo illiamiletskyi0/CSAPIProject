@@ -6,6 +6,7 @@ public class CreatePetCommandValidator : AbstractValidator<CreatePetCommand>
 {
     public CreatePetCommandValidator()
     {
+        RuleFor(x => x.OwnerId.Value).NotEmpty();
         RuleFor(x => x.Title)
             .Length(3, 255)
             .When(x => !string.IsNullOrWhiteSpace(x.Title));

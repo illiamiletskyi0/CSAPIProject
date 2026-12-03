@@ -1,3 +1,4 @@
+using Domain.Owners;
 using Domain.Pets;
 using Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,17 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
 
         builder.HasIndex(x => x.Title)
             .IsUnique();
+
+        builder.Property(x => x.OwnerId)
+            .HasConversion(x => x.Value, x => new OwnerId(x))
+            .IsRequired();
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.MicrochipId)
             .HasColumnType("varchar(255)")

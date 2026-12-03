@@ -1,10 +1,21 @@
-﻿using Domain.Pets;
+﻿using Domain.Owners;
+using Domain.Pets;
 
 namespace Api.Dtos;
+
+public record PetOwnerDto(
+    Guid Id,
+    string FullName,
+    string Phone)
+{
+    public static PetOwnerDto FromDomainModel(Owner owner)
+        => new(owner.Id.Value, owner.FullName, owner.Phone);
+}
 
 public record PetDto(
     Guid Id,
     string Title,
+    PetOwnerDto Owner,
     string MicrochipId,
     string Description,
     string Name,
@@ -16,9 +27,14 @@ public record PetDto(
     DateTime? UpdatedAt)
 {
     public static PetDto FromDomainModel(Pet pet)
-        => new(
+    {
+        var owner = pet.Owner
+            ?? throw new InvalidOperationException($"Owner for pet {pet.Id} was not loaded.");
+
+        return new(
             pet.Id.Value,
             pet.Title,
+            PetOwnerDto.FromDomainModel(owner),
             pet.MicrochipId,
             pet.Description,
             pet.Name,
@@ -28,9 +44,11 @@ public record PetDto(
             pet.Attributes,
             pet.CreatedAt,
             pet.UpdatedAt);
+    }
 }
 
 public record CreatePetDto(
+    Guid OwnerId,
     string MicrochipId,
     string Description,
     string Name,
@@ -41,6 +59,7 @@ public record CreatePetDto(
     string? Title = null);
 
 public record UpdatePetDto(
+    Guid OwnerId,
     string MicrochipId,
     string Description,
     string Name,

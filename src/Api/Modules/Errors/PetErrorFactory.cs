@@ -13,6 +13,7 @@ public static class PetErrorFactory
             {
                 PetAlreadyExistsException => StatusCodes.Status409Conflict,
                 PetNotFoundException => StatusCodes.Status404NotFound,
+                PetOwnerNotFoundException => StatusCodes.Status404NotFound,
                 PetUnhandledException => StatusCodes.Status500InternalServerError,
                 _ => throw new NotImplementedException("Pet error handler is not implemented.")
             }

@@ -1,5 +1,6 @@
 ﻿using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,10 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
 {
     public async Task<IReadOnlyList<Pet>> GetAll(CancellationToken cancellationToken)
     {
-        return await context.Pets.AsNoTracking().ToListAsync(cancellationToken);
+        return await context.Pets
+            .AsNoTracking()
+            .Include(x => x.Owner)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Pet>> Filter(
@@ -24,7 +28,9 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         DateTime? createdAtTo,
         CancellationToken cancellationToken)
     {
-        var query = context.Pets.AsNoTracking();
+        IQueryable<Pet> query = context.Pets
+            .AsNoTracking()
+            .Include(x => x.Owner);
 
         if (!string.IsNullOrEmpty(microchipId))
         {
@@ -73,9 +79,20 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         return await query.ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Pet>> GetByOwnerId(OwnerId ownerId, CancellationToken cancellationToken)
+    {
+        return await context.Pets
+            .AsNoTracking()
+            .Include(x => x.Owner)
+            .Where(x => x.OwnerId == ownerId)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken)
     {
-        var entity = await context.Pets.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var entity = await context.Pets
+            .Include(x => x.Owner)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         return entity ?? Option<Pet>.None;
     }
 
@@ -95,14 +112,38 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
     {
         context.Pets.Add(pet);
         await context.SaveChangesAsync(cancellationToken);
+        await LoadOwnerAsync(pet, cancellationToken);
         return pet;
     }
 
     public async Task<Pet> Update(Pet pet, CancellationToken cancellationToken)
     {
         context.Pets.Update(pet);
+
+        if (pet.Owner is not null)
+        {
+            context.Entry(pet.Owner).State = EntityState.Unchanged;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
+        await LoadOwnerAsync(pet, cancellationToken);
         return pet;
+    }
+
+    private async Task LoadOwnerAsync(Pet pet, CancellationToken cancellationToken)
+    {
+        if (pet.Owner is not null && pet.Owner.Id == pet.OwnerId)
+        {
+            return;
+        }
+
+        var owner = await context.Owners
+            .FirstOrDefaultAsync(x => x.Id == pet.OwnerId, cancellationToken);
+
+        if (owner is not null)
+        {
+            context.Entry(pet).Reference(x => x.Owner).CurrentValue = owner;
+        }
     }
 
     public async Task Delete(Pet pet, CancellationToken cancellationToken)

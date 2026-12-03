@@ -1,6 +1,7 @@
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
 using Application.Pets.Exceptions;
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 using MediatR;
@@ -9,6 +10,7 @@ namespace Application.Pets.Commands;
 
 public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 {
+    public required OwnerId OwnerId { get; init; }
     public string? Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
@@ -21,10 +23,22 @@ public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 
 public class CreatePetCommandHandler(
     IPetRepository petRepository,
+    IOwnerRepository ownerRepository,
     IPetTitleGenerator titleGenerator)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
+        CreatePetCommand request,
+        CancellationToken cancellationToken)
+    {
+        var owner = await ownerRepository.GetById(request.OwnerId, cancellationToken);
+
+        return await owner.MatchAsync(
+            _ => CreateWithUniqueTitle(request, cancellationToken),
+            () => new PetOwnerNotFoundException(request.OwnerId));
+    }
+
+    private async Task<Either<PetException, Pet>> CreateWithUniqueTitle(
         CreatePetCommand request,
         CancellationToken cancellationToken)
     {
@@ -62,6 +76,7 @@ public class CreatePetCommandHandler(
             var pet = Pet.New(
                 PetId.New(),
                 title,
+                request.OwnerId,
                 request.MicrochipId,
                 request.Description,
                 request.Name,

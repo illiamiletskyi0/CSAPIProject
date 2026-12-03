@@ -1,9 +1,13 @@
+using Domain.Owners;
+
 namespace Domain.Pets;
 
 public class Pet
 {
     public PetId Id { get; private set; } = PetId.Empty();
     public string Title { get; private set; } = string.Empty;
+    public OwnerId OwnerId { get; private set; } = OwnerId.Empty();
+    public Owner? Owner { get; private set; }
     public string MicrochipId { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
@@ -21,6 +25,7 @@ public class Pet
     private Pet(
         PetId id,
         string title,
+        OwnerId ownerId,
         string microchipId,
         string description,
         string name,
@@ -33,6 +38,7 @@ public class Pet
     {
         Id = id;
         Title = title;
+        OwnerId = ownerId;
         MicrochipId = microchipId;
         Description = description;
         Name = name;
@@ -47,6 +53,7 @@ public class Pet
     public static Pet New(
         PetId id,
         string title,
+        OwnerId ownerId,
         string microchipId,
         string description,
         string name,
@@ -55,11 +62,12 @@ public class Pet
         bool isVaccinated,
         PetAttributes? attributes = null)
     {
-        Validate(id, title, microchipId, description, name, species, ageYears);
+        Validate(id, title, ownerId, microchipId, description, name, species, ageYears);
 
         return new Pet(
             id,
             title,
+            ownerId,
             microchipId,
             description,
             name,
@@ -73,6 +81,7 @@ public class Pet
 
     public void UpdateDetails(
         string title,
+        Owner owner,
         string microchipId,
         string description,
         string name,
@@ -81,9 +90,11 @@ public class Pet
         bool isVaccinated,
         PetAttributes? attributes = null)
     {
-        Validate(Id, title, microchipId, description, name, species, ageYears);
+        Validate(Id, title, owner.Id, microchipId, description, name, species, ageYears);
 
         Title = title;
+        Owner = owner;
+        OwnerId = owner.Id;
         MicrochipId = microchipId;
         Description = description;
         Name = name;
@@ -97,6 +108,7 @@ public class Pet
     private static void Validate(
         PetId id,
         string title,
+        OwnerId ownerId,
         string microchipId,
         string description,
         string name,
@@ -113,6 +125,11 @@ public class Pet
             throw new ArgumentException(
                 "Title must contain between 3 and 255 characters.",
                 nameof(title));
+        }
+
+        if (ownerId.Value == Guid.Empty)
+        {
+            throw new ArgumentException("Owner id cannot be empty.", nameof(ownerId));
         }
 
         if (string.IsNullOrWhiteSpace(microchipId) || microchipId.Length is < 3 or > 255)

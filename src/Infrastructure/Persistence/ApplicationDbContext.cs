@@ -1,4 +1,5 @@
 using System.Reflection;
+using Domain.Owners;
 using Domain.Pets;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : DbContext(options)
 {
     public DbSet<Pet> Pets { get; init; }
+    public DbSet<Owner> Owners { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

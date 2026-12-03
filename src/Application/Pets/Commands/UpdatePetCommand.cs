@@ -1,5 +1,6 @@
 using Application.Common.Interfaces.Repositories;
 using Application.Pets.Exceptions;
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 using MediatR;
@@ -10,6 +11,7 @@ namespace Application.Pets.Commands;
 public record UpdatePetCommand : IRequest<Either<PetException, Pet>>
 {
     public required Guid Id { get; init; }
+    public required OwnerId OwnerId { get; init; }
     public string? Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
@@ -20,7 +22,9 @@ public record UpdatePetCommand : IRequest<Either<PetException, Pet>>
     public PetAttributes Attributes { get; init; } = PetAttributes.Empty();
 }
 
-public class UpdatePetCommandHandler(IPetRepository petRepository)
+public class UpdatePetCommandHandler(
+    IPetRepository petRepository,
+    IOwnerRepository ownerRepository)
     : IRequestHandler<UpdatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
@@ -31,13 +35,26 @@ public class UpdatePetCommandHandler(IPetRepository petRepository)
         var pet = await petRepository.GetById(petId, cancellationToken);
 
         return await pet.MatchAsync(
-            p => CheckDuplicates(p, request.Title, request.MicrochipId, cancellationToken)
-                .BindAsync(_ => UpdateEntity(
-                    p,
-                    request,
-                    ResolveTitle(p, request.Title),
-                    cancellationToken)),
+            p => UpdateWithOwnerCheck(p, request, cancellationToken),
             () => new PetNotFoundException(petId));
+    }
+
+    private async Task<Either<PetException, Pet>> UpdateWithOwnerCheck(
+        Pet pet,
+        UpdatePetCommand request,
+        CancellationToken cancellationToken)
+    {
+        var owner = await ownerRepository.GetById(request.OwnerId, cancellationToken);
+
+        return await owner.MatchAsync(
+            o => CheckDuplicates(pet, request.Title, request.MicrochipId, cancellationToken)
+                .BindAsync(_ => UpdateEntity(
+                    pet,
+                    request,
+                    o,
+                    ResolveTitle(pet, request.Title),
+                    cancellationToken)),
+            () => new PetOwnerNotFoundException(request.OwnerId));
     }
 
     private async Task<Either<PetException, Unit>> CheckDuplicates(
@@ -80,6 +97,7 @@ public class UpdatePetCommandHandler(IPetRepository petRepository)
     private async Task<Either<PetException, Pet>> UpdateEntity(
         Pet pet,
         UpdatePetCommand request,
+        Owner owner,
         string title,
         CancellationToken cancellationToken)
     {
@@ -87,6 +105,7 @@ public class UpdatePetCommandHandler(IPetRepository petRepository)
         {
             pet.UpdateDetails(
                 title,
+                owner,
                 request.MicrochipId,
                 request.Description,
                 request.Name,

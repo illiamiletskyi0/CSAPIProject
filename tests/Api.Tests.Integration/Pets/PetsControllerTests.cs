@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos;
+using Domain.Owners;
 using Domain.Pets;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Tests.Common;
+using Tests.Data.Owners;
 using Tests.Data.Pets;
 using Xunit;
 
@@ -12,6 +14,8 @@ namespace Api.Tests.Integration.Pets;
 
 public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 {
+    private readonly Owner _testOwner;
+    private readonly Owner _secondTestOwner;
     private readonly Pet _firstTestPet;
     private readonly Pet _secondTestPet;
     private readonly Pet _thirdTestPet;
@@ -21,6 +25,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 
     public PetsControllerTests(IntegrationTestWebFactory factory) : base(factory)
     {
+        _testOwner = OwnersTestData.FirstTestOwner();
+        _secondTestOwner = OwnersTestData.SecondTestOwner();
         _firstTestPet = PetsTestData.FirstTestPet();
         _secondTestPet = PetsTestData.SecondTestPet();
         _thirdTestPet = PetsTestData.ThirdTestPet();
@@ -31,6 +37,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        await Context.Owners.AddAsync(_testOwner);
+        await Context.Owners.AddAsync(_secondTestOwner);
         await Context.Pets.AddAsync(_secondTestPet);
 
         await Context.SaveChangesAsync();
@@ -42,6 +50,10 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.Pets.RemoveRange(Context.Pets);
 
         await Context.SaveChangesAsync();
+
+        Context.Owners.RemoveRange(Context.Owners);
+
+        await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
     }
 
@@ -50,6 +62,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             _firstTestPet.MicrochipId,
             _firstTestPet.Description,
             _firstTestPet.Name,
@@ -66,6 +79,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
         responseDto.Should().NotBeNull();
         responseDto!.Title.Should().StartWith("PET-");
+        responseDto.Owner.Id.Should().Be(_testOwner.Id.Value);
+        responseDto.Owner.FullName.Should().Be(_testOwner.FullName);
         responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
@@ -95,6 +110,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             "333333333333333",
             "Friendly and playful dog",
             "Fluffy",
@@ -122,6 +138,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             _secondTestPet.MicrochipId,
             _secondTestPet.Description,
             _secondTestPet.Name,
@@ -148,6 +165,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             "444444444444444",
             _secondTestPet.Description,
             _secondTestPet.Name,
@@ -172,6 +190,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             "555555555555555",
             _firstTestPet.Description,
             _firstTestPet.Name,
@@ -194,6 +213,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new CreatePetDto(
+            _testOwner.Id.Value,
             _firstTestPet.MicrochipId,
             _firstTestPet.Description,
             _firstTestPet.Name,
@@ -215,6 +235,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new UpdatePetDto(
+            _testOwner.Id.Value,
             _thirdTestPet.MicrochipId,
             _thirdTestPet.Description,
             _thirdTestPet.Name,
@@ -234,6 +255,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.Should().NotBeNull();
         responseDto!.Id.Should().Be(_secondTestPet.Id.Value);
         responseDto.Title.Should().Be("PET-UPDATED-0001");
+        responseDto.Owner.Id.Should().Be(_testOwner.Id.Value);
         responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
@@ -259,6 +281,35 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldUpdatePetOwner()
+    {
+        // Arrange
+        var request = new UpdatePetDto(
+            _secondTestOwner.Id.Value,
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            _thirdTestPet.IsVaccinated,
+            _thirdTestPet.Attributes);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Owner.Id.Should().Be(_secondTestOwner.Id.Value);
+        responseDto.Owner.FullName.Should().Be(_secondTestOwner.FullName);
+
+        var dbPet = await Context.Pets.SingleAsync(x => x.Id == _secondTestPet.Id);
+        dbPet.OwnerId.Should().Be(_secondTestOwner.Id);
+    }
+
+    [Fact]
     public async Task ShouldNotUpdatePetBecauseMicrochipIdAlreadyTaken()
     {
         // Arrange
@@ -266,6 +317,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         await Context.SaveChangesAsync();
 
         var request = new UpdatePetDto(
+            _testOwner.Id.Value,
             _firstTestPet.MicrochipId,
             _firstTestPet.Description,
             _firstTestPet.Name,
@@ -312,6 +364,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         await Context.SaveChangesAsync();
 
         var request = new UpdatePetDto(
+            _testOwner.Id.Value,
             _thirdTestPet.MicrochipId,
             _thirdTestPet.Description,
             _thirdTestPet.Name,
@@ -337,6 +390,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     {
         // Arrange
         var request = new UpdatePetDto(
+            _testOwner.Id.Value,
             _thirdTestPet.MicrochipId,
             _thirdTestPet.Description,
             _thirdTestPet.Name,

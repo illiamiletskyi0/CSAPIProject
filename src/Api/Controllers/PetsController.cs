@@ -2,6 +2,7 @@
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Pets.Commands;
+using Domain.Owners;
 using Domain.Pets;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -59,6 +60,7 @@ public class PetsController(
     {
         var input = new CreatePetCommand
         {
+            OwnerId = new OwnerId(request.OwnerId),
             Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,
@@ -84,6 +86,7 @@ public class PetsController(
         var input = new UpdatePetCommand
         {
             Id = id,
+            OwnerId = new OwnerId(request.OwnerId),
             Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,

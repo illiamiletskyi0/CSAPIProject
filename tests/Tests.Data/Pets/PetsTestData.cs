@@ -1,4 +1,5 @@
 using Domain.Pets;
+using Tests.Data.Owners;
 
 namespace Tests.Data.Pets;
 
@@ -7,6 +8,7 @@ public static class PetsTestData
     public static Pet FirstTestPet() => Pet.New(
         PetId.New(),
         "PET-TEST-0001",
+        OwnersTestData.FirstTestOwnerId,
         "111111111111111",
         "Friendly and playful dog",
         "Fluffy",
@@ -18,6 +20,7 @@ public static class PetsTestData
     public static Pet SecondTestPet() => Pet.New(
         PetId.New(),
         "PET-TEST-0002",
+        OwnersTestData.FirstTestOwnerId,
         "987654321",
         "Calm indoor cat",
         "Whiskers",
@@ -29,6 +32,7 @@ public static class PetsTestData
     public static Pet ThirdTestPet() => Pet.New(
         PetId.New(),
         "PET-TEST-0003",
+        OwnersTestData.FirstTestOwnerId,
         "222222222222222",
         "Energetic young dog",
         "Rex",

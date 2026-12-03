@@ -22,6 +22,53 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Owners.Owner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("address");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_owners");
+
+                    b.HasIndex("Phone")
+                        .HasDatabaseName("ix_owners_phone");
+
+                    b.ToTable("owners", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -57,6 +104,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("name");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
                     b.Property<string>("Species")
                         .IsRequired()
                         .HasColumnType("varchar(50)")
@@ -78,6 +129,9 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_pets_microchip_id");
 
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_pets_owner_id");
+
                     b.HasIndex("Title")
                         .IsUnique()
                         .HasDatabaseName("ix_pets_title");
@@ -87,6 +141,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
+                    b.HasOne("Domain.Owners.Owner", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pets_owners_owner_id");
+
                     b.OwnsOne("Domain.Pets.PetAttributes", "Attributes", b1 =>
                         {
                             b1.Property<Guid>("PetId");
@@ -115,6 +176,8 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("Attributes")
                         .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 #pragma warning restore 612, 618
         }
