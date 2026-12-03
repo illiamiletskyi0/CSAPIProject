@@ -16,7 +16,7 @@ namespace Tests.Common;
 public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
-        .WithDatabase("test-pet-patients-db")
+        .WithDatabase("test-pets-db")
         .WithUsername("postgres")
         .WithPassword("postgres")
         .Build();

@@ -1,8 +1,8 @@
-﻿using Domain.PetPatients;
+﻿using Domain.Pets;
 
 namespace Api.Dtos;
 
-public record PetPatientDto(
+public record PetDto(
     Guid Id,
     string MicrochipId,
     string Description,
@@ -10,43 +10,43 @@ public record PetPatientDto(
     Species Species,
     int AgeYears,
     bool IsVaccinated,
-    PetPatientAttributes Attributes,
+    PetAttributes Attributes,
     DateTime CreatedAt,
     DateTime? UpdatedAt)
 {
-    public static PetPatientDto FromDomainModel(PetPatient petPatient)
+    public static PetDto FromDomainModel(Pet pet)
         => new(
-            petPatient.Id.Value,
-            petPatient.MicrochipId,
-            petPatient.Description,
-            petPatient.Name,
-            petPatient.Species,
-            petPatient.AgeYears,
-            petPatient.IsVaccinated,
-            petPatient.Attributes,
-            petPatient.CreatedAt,
-            petPatient.UpdatedAt);
+            pet.Id.Value,
+            pet.MicrochipId,
+            pet.Description,
+            pet.Name,
+            pet.Species,
+            pet.AgeYears,
+            pet.IsVaccinated,
+            pet.Attributes,
+            pet.CreatedAt,
+            pet.UpdatedAt);
 }
 
-public record CreatePetPatientDto(
+public record CreatePetDto(
     string MicrochipId,
     string Description,
     string Name,
     Species Species,
     int AgeYears,
     bool IsVaccinated,
-    PetPatientAttributes? Attributes = null);
+    PetAttributes? Attributes = null);
 
-public record UpdatePetPatientDto(
+public record UpdatePetDto(
     string MicrochipId,
     string Description,
     string Name,
     Species Species,
     int AgeYears,
     bool IsVaccinated,
-    PetPatientAttributes? Attributes = null);
+    PetAttributes? Attributes = null);
 
-public record SearchPetPatientDto(
+public record SearchPetDto(
     string? MicrochipId = null,
     string? Name = null,
     Species? Species = null,

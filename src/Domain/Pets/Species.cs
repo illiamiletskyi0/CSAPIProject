@@ -1,4 +1,4 @@
-namespace Domain.PetPatients;
+namespace Domain.Pets;
 
 public enum Species
 {

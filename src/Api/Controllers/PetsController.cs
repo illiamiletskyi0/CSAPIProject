@@ -1,33 +1,33 @@
 ﻿using Api.Dtos;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
-using Application.PetPatients.Commands;
-using Domain.PetPatients;
+using Application.Pets.Commands;
+using Domain.Pets;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Route("pet-patients")]
+[Route("pets")]
 [ApiController]
-public class PetPatientController(
+public class PetsController(
     ISender sender,
-    IPetPatientQueries petPatientQueries) : ControllerBase
+    IPetQueries petQueries) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<PetPatientDto>>> GetPetPatients(
+    public async Task<ActionResult<IReadOnlyList<PetDto>>> GetPets(
         CancellationToken cancellationToken)
     {
-        var petPatients = await petPatientQueries.GetAll(cancellationToken);
-        return petPatients.Select(PetPatientDto.FromDomainModel).ToList();
+        var pets = await petQueries.GetAll(cancellationToken);
+        return pets.Select(PetDto.FromDomainModel).ToList();
     }
 
-    [HttpPost("/filter")]
-    public async Task<ActionResult<IReadOnlyList<PetPatientDto>>> FilterPetPatients(
-        [FromBody] SearchPetPatientDto request,
+    [HttpPost("filter")]
+    public async Task<ActionResult<IReadOnlyList<PetDto>>> FilterPets(
+        [FromBody] SearchPetDto request,
         CancellationToken cancellationToken)
     {
-        var petPatients = await petPatientQueries.Filter(
+        var pets = await petQueries.Filter(
             request.MicrochipId,
             request.Name,
             request.Species,
@@ -38,26 +38,26 @@ public class PetPatientController(
             request.CreatedAtTo,
             cancellationToken);
 
-        return petPatients.Select(PetPatientDto.FromDomainModel).ToList();
+        return pets.Select(PetDto.FromDomainModel).ToList();
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<PetPatientDto>> GetById(Guid id,
+    public async Task<ActionResult<PetDto>> GetById(Guid id,
         CancellationToken cancellationToken)
     {
-        var petPatient = await petPatientQueries.GetById(new PetPatientId(id), cancellationToken);
+        var pet = await petQueries.GetById(new PetId(id), cancellationToken);
 
-        return petPatient.Match<ActionResult<PetPatientDto>>(
-            p => PetPatientDto.FromDomainModel(p),
+        return pet.Match<ActionResult<PetDto>>(
+            p => PetDto.FromDomainModel(p),
             () => NotFound());
     }
 
     [HttpPost]
-    public async Task<ActionResult<PetPatientDto>> CreatePetPatient(
-        [FromBody] CreatePetPatientDto request,
+    public async Task<ActionResult<PetDto>> CreatePet(
+        [FromBody] CreatePetDto request,
         CancellationToken cancellationToken)
     {
-        var input = new CreatePetPatientCommand
+        var input = new CreatePetCommand
         {
             MicrochipId = request.MicrochipId,
             Description = request.Description,
@@ -65,22 +65,22 @@ public class PetPatientController(
             Species = request.Species,
             AgeYears = request.AgeYears,
             IsVaccinated = request.IsVaccinated,
-            Attributes = request.Attributes ?? PetPatientAttributes.Empty()
+            Attributes = request.Attributes ?? PetAttributes.Empty()
         };
 
         var result = await sender.Send(input, cancellationToken);
 
-        return result.Match<ActionResult<PetPatientDto>>(
-            p => CreatedAtAction(nameof(GetById), new { id = p.Id.Value }, PetPatientDto.FromDomainModel(p)),
+        return result.Match<ActionResult<PetDto>>(
+            p => CreatedAtAction(nameof(GetById), new { id = p.Id.Value }, PetDto.FromDomainModel(p)),
             e => e.ToObjectResult());
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<PetPatientDto>> UpdatePetPatient(Guid id,
-        [FromBody] UpdatePetPatientDto request,
+    public async Task<ActionResult<PetDto>> UpdatePet(Guid id,
+        [FromBody] UpdatePetDto request,
         CancellationToken cancellationToken)
     {
-        var input = new UpdatePetPatientCommand
+        var input = new UpdatePetCommand
         {
             Id = id,
             MicrochipId = request.MicrochipId,
@@ -89,21 +89,21 @@ public class PetPatientController(
             Species = request.Species,
             AgeYears = request.AgeYears,
             IsVaccinated = request.IsVaccinated,
-            Attributes = request.Attributes ?? PetPatientAttributes.Empty()
+            Attributes = request.Attributes ?? PetAttributes.Empty()
         };
 
         var result = await sender.Send(input, cancellationToken);
 
-        return result.Match<ActionResult<PetPatientDto>>(
-            p => PetPatientDto.FromDomainModel(p),
+        return result.Match<ActionResult<PetDto>>(
+            p => PetDto.FromDomainModel(p),
             e => e.ToObjectResult());
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeletePetPatient(Guid id,
+    public async Task<IActionResult> DeletePet(Guid id,
         CancellationToken cancellationToken)
     {
-        var input = new DeletePetPatientCommand { Id = id };
+        var input = new DeletePetCommand { Id = id };
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<IActionResult>(

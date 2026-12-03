@@ -1,18 +1,18 @@
-using Domain.PetPatients;
+using Domain.Pets;
 using Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-public class PetPatientConfiguration : IEntityTypeConfiguration<PetPatient>
+public class PetConfiguration : IEntityTypeConfiguration<Pet>
 {
-    public void Configure(EntityTypeBuilder<PetPatient> builder)
+    public void Configure(EntityTypeBuilder<Pet> builder)
     {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Id)
-            .HasConversion(x => x.Value, x => new PetPatientId(x));
+            .HasConversion(x => x.Value, x => new PetId(x));
 
         builder.Property(x => x.MicrochipId)
             .HasColumnType("varchar(255)")

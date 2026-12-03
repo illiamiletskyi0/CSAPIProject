@@ -1,31 +1,31 @@
-namespace Domain.PetPatients;
+namespace Domain.Pets;
 
-public class PetPatient
+public class Pet
 {
-    public PetPatientId Id { get; private set; } = PetPatientId.Empty();
+    public PetId Id { get; private set; } = PetId.Empty();
     public string MicrochipId { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public Species Species { get; private set; }
     public int AgeYears { get; private set; }
     public bool IsVaccinated { get; private set; }
-    public PetPatientAttributes Attributes { get; private set; } = PetPatientAttributes.Empty();
+    public PetAttributes Attributes { get; private set; } = PetAttributes.Empty();
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    private PetPatient()
+    private Pet()
     {
     }
 
-    private PetPatient(
-        PetPatientId id,
+    private Pet(
+        PetId id,
         string microchipId,
         string description,
         string name,
         Species species,
         int ageYears,
         bool isVaccinated,
-        PetPatientAttributes attributes,
+        PetAttributes attributes,
         DateTime createdAt,
         DateTime? updatedAt)
     {
@@ -41,19 +41,19 @@ public class PetPatient
         UpdatedAt = updatedAt;
     }
 
-    public static PetPatient New(
-        PetPatientId id,
+    public static Pet New(
+        PetId id,
         string microchipId,
         string description,
         string name,
         Species species,
         int ageYears,
         bool isVaccinated,
-        PetPatientAttributes? attributes = null)
+        PetAttributes? attributes = null)
     {
         Validate(id, microchipId, description, name, species, ageYears);
 
-        return new PetPatient(
+        return new Pet(
             id,
             microchipId,
             description,
@@ -61,7 +61,7 @@ public class PetPatient
             species,
             ageYears,
             isVaccinated,
-            attributes ?? PetPatientAttributes.Empty(),
+            attributes ?? PetAttributes.Empty(),
             DateTime.UtcNow,
             null);
     }
@@ -73,7 +73,7 @@ public class PetPatient
         Species species,
         int ageYears,
         bool isVaccinated,
-        PetPatientAttributes? attributes = null)
+        PetAttributes? attributes = null)
     {
         Validate(Id, microchipId, description, name, species, ageYears);
 
@@ -83,12 +83,12 @@ public class PetPatient
         Species = species;
         AgeYears = ageYears;
         IsVaccinated = isVaccinated;
-        Attributes = attributes ?? PetPatientAttributes.Empty();
+        Attributes = attributes ?? PetAttributes.Empty();
         UpdatedAt = DateTime.UtcNow;
     }
 
     private static void Validate(
-        PetPatientId id,
+        PetId id,
         string microchipId,
         string description,
         string name,
@@ -97,7 +97,7 @@ public class PetPatient
     {
         if (id.Value == Guid.Empty)
         {
-            throw new ArgumentException("Pet patient id cannot be empty.", nameof(id));
+            throw new ArgumentException("Pet id cannot be empty.", nameof(id));
         }
 
         if (string.IsNullOrWhiteSpace(microchipId) || microchipId.Length is < 3 or > 255)

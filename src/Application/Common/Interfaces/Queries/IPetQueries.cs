@@ -1,13 +1,13 @@
-using Domain.PetPatients;
+using Domain.Pets;
 using LanguageExt;
 
 namespace Application.Common.Interfaces.Queries;
 
-public interface IPetPatientQueries
+public interface IPetQueries
 {
-    Task<IReadOnlyList<PetPatient>> GetAll(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Pet>> GetAll(CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<PetPatient>> Filter(
+    Task<IReadOnlyList<Pet>> Filter(
         string? microchipId,
         string? name,
         Species? species,
@@ -18,5 +18,5 @@ public interface IPetPatientQueries
         DateTime? createdAtTo,
         CancellationToken cancellationToken);
 
-    Task<Option<PetPatient>> GetById(PetPatientId id, CancellationToken cancellationToken);
+    Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken);
 }

@@ -1,19 +1,19 @@
 ﻿using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
-using Domain.PetPatients;
+using Domain.Pets;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories;
 
-public class PetPatientRepository(ApplicationDbContext context) : IPetPatientRepository, IPetPatientQueries
+public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQueries
 {
-    public async Task<IReadOnlyList<PetPatient>> GetAll(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Pet>> GetAll(CancellationToken cancellationToken)
     {
-        return await context.PetPatients.AsNoTracking().ToListAsync(cancellationToken);
+        return await context.Pets.AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PetPatient>> Filter(
+    public async Task<IReadOnlyList<Pet>> Filter(
         string? microchipId,
         string? name,
         Species? species,
@@ -24,7 +24,7 @@ public class PetPatientRepository(ApplicationDbContext context) : IPetPatientRep
         DateTime? createdAtTo,
         CancellationToken cancellationToken)
     {
-        var query = context.PetPatients.AsNoTracking();
+        var query = context.Pets.AsNoTracking();
 
         if (!string.IsNullOrEmpty(microchipId))
         {
@@ -73,35 +73,35 @@ public class PetPatientRepository(ApplicationDbContext context) : IPetPatientRep
         return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<Option<PetPatient>> GetById(PetPatientId id, CancellationToken cancellationToken)
+    public async Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken)
     {
-        var entity = await context.PetPatients.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-        return entity ?? Option<PetPatient>.None;
+        var entity = await context.Pets.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return entity ?? Option<Pet>.None;
     }
 
-    public async Task<Option<PetPatient>> GetByMicrochipId(string microchipId, CancellationToken cancellationToken)
+    public async Task<Option<Pet>> GetByMicrochipId(string microchipId, CancellationToken cancellationToken)
     {
-        var entity = await context.PetPatients.FirstOrDefaultAsync(x => x.MicrochipId == microchipId, cancellationToken);
-        return entity ?? Option<PetPatient>.None;
+        var entity = await context.Pets.FirstOrDefaultAsync(x => x.MicrochipId == microchipId, cancellationToken);
+        return entity ?? Option<Pet>.None;
     }
 
-    public async Task<PetPatient> Add(PetPatient petPatient, CancellationToken cancellationToken)
+    public async Task<Pet> Add(Pet pet, CancellationToken cancellationToken)
     {
-        context.PetPatients.Add(petPatient);
+        context.Pets.Add(pet);
         await context.SaveChangesAsync(cancellationToken);
-        return petPatient;
+        return pet;
     }
 
-    public async Task<PetPatient> Update(PetPatient petPatient, CancellationToken cancellationToken)
+    public async Task<Pet> Update(Pet pet, CancellationToken cancellationToken)
     {
-        context.PetPatients.Update(petPatient);
+        context.Pets.Update(pet);
         await context.SaveChangesAsync(cancellationToken);
-        return petPatient;
+        return pet;
     }
 
-    public async Task Delete(PetPatient petPatient, CancellationToken cancellationToken)
+    public async Task Delete(Pet pet, CancellationToken cancellationToken)
     {
-        context.PetPatients.Remove(petPatient);
+        context.Pets.Remove(pet);
         await context.SaveChangesAsync(cancellationToken);
     }
 }

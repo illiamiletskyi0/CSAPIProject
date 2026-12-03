@@ -1,5 +1,5 @@
 using System.Reflection;
-using Domain.PetPatients;
+using Domain.Pets;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence;
@@ -7,7 +7,7 @@ namespace Infrastructure.Persistence;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
-    public DbSet<PetPatient> PetPatients { get; init; }
+    public DbSet<Pet> Pets { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

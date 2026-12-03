@@ -1,11 +1,12 @@
 using FluentValidation;
 
-namespace Application.PetPatients.Commands;
+namespace Application.Pets.Commands;
 
-public class CreatePetPatientCommandValidator : AbstractValidator<CreatePetPatientCommand>
+public class UpdatePetCommandValidator : AbstractValidator<UpdatePetCommand>
 {
-    public CreatePetPatientCommandValidator()
+    public UpdatePetCommandValidator()
     {
+        RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.MicrochipId).NotEmpty().Length(3, 255);
         RuleFor(x => x.Description).NotEmpty().Length(3, 500);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);

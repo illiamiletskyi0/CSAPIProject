@@ -35,10 +35,10 @@ public static class ConfigurePersistenceServices
     }
     private static void AddRepositories(this IServiceCollection services)
     {
-        services.AddScoped<PetPatientRepository>();
-        services.AddScoped<IPetPatientRepository>(provider =>
-            provider.GetRequiredService<PetPatientRepository>());
-        services.AddScoped<IPetPatientQueries>(provider =>
-            provider.GetRequiredService<PetPatientRepository>());
+        services.AddScoped<PetRepository>();
+        services.AddScoped<IPetRepository>(provider =>
+            provider.GetRequiredService<PetRepository>());
+        services.AddScoped<IPetQueries>(provider =>
+            provider.GetRequiredService<PetRepository>());
     }
 }

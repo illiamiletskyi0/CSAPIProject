@@ -22,7 +22,7 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Domain.PetPatients.PetPatient", b =>
+            modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -67,20 +67,20 @@ namespace Infrastructure.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
-                        .HasName("pk_pet_patients");
+                        .HasName("pk_pets");
 
                     b.HasIndex("MicrochipId")
                         .IsUnique()
-                        .HasDatabaseName("ix_pet_patients_microchip_id");
+                        .HasDatabaseName("ix_pets_microchip_id");
 
-                    b.ToTable("pet_patients", (string)null);
+                    b.ToTable("pets", (string)null);
                 });
 
-            modelBuilder.Entity("Domain.PetPatients.PetPatient", b =>
+            modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
-                    b.OwnsOne("Domain.PetPatients.PetPatientAttributes", "Attributes", b1 =>
+                    b.OwnsOne("Domain.Pets.PetAttributes", "Attributes", b1 =>
                         {
-                            b1.Property<Guid>("PetPatientId");
+                            b1.Property<Guid>("PetId");
 
                             b1.Property<string>("Allergies")
                                 .HasJsonPropertyName("allergies");
@@ -91,17 +91,17 @@ namespace Infrastructure.Migrations
                             b1.Property<decimal?>("WeightKg")
                                 .HasJsonPropertyName("weight_kg");
 
-                            b1.HasKey("PetPatientId");
+                            b1.HasKey("PetId");
 
-                            b1.ToTable("pet_patients");
+                            b1.ToTable("pets");
 
                             b1
                                 .ToJson("attributes")
                                 .HasColumnType("jsonb");
 
                             b1.WithOwner()
-                                .HasForeignKey("PetPatientId")
-                                .HasConstraintName("fk_pet_patients_pet_patients_id");
+                                .HasForeignKey("PetId")
+                                .HasConstraintName("fk_pets_pets_id");
                         });
 
                     b.Navigation("Attributes")
