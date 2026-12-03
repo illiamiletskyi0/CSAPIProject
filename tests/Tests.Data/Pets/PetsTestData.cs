@@ -6,6 +6,7 @@ public static class PetsTestData
 {
     public static Pet FirstTestPet() => Pet.New(
         PetId.New(),
+        "PET-TEST-0001",
         "111111111111111",
         "Friendly and playful dog",
         "Fluffy",
@@ -16,6 +17,7 @@ public static class PetsTestData
 
     public static Pet SecondTestPet() => Pet.New(
         PetId.New(),
+        "PET-TEST-0002",
         "987654321",
         "Calm indoor cat",
         "Whiskers",
@@ -26,6 +28,7 @@ public static class PetsTestData
 
     public static Pet ThirdTestPet() => Pet.New(
         PetId.New(),
+        "PET-TEST-0003",
         "222222222222222",
         "Energetic young dog",
         "Rex",

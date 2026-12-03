@@ -65,7 +65,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         response.IsSuccessStatusCode.Should().BeTrue();
         var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
         responseDto.Should().NotBeNull();
-        responseDto!.MicrochipId.Should().Be(request.MicrochipId);
+        responseDto!.Title.Should().StartWith("PET-");
+        responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
         responseDto.Species.Should().Be(request.Species);
@@ -78,7 +79,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             x.Id == new PetId(responseDto.Id));
 
         dbPet.Should().NotBeNull();
-        dbPet!.MicrochipId.Should().Be(request.MicrochipId);
+        dbPet!.Title.Should().Be(responseDto.Title);
+        dbPet.MicrochipId.Should().Be(request.MicrochipId);
         dbPet.Description.Should().Be(request.Description);
         dbPet.Name.Should().Be(request.Name);
         dbPet.Species.Should().Be(request.Species);
@@ -86,6 +88,33 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPet.IsVaccinated.Should().Be(request.IsVaccinated);
         dbPet.Attributes.Should().Be(request.Attributes);
         dbPet.UpdatedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ShouldCreatePetWithProvidedTitle()
+    {
+        // Arrange
+        var request = new CreatePetDto(
+            "333333333333333",
+            "Friendly and playful dog",
+            "Fluffy",
+            Species.Dog,
+            3,
+            true,
+            new PetAttributes("Labrador", 12.5m, null),
+            "PET-CUSTOM-0001");
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeTrue();
+        var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Title.Should().Be("PET-CUSTOM-0001");
+
+        var dbPet = await Context.Pets.SingleAsync(x => x.Title == "PET-CUSTOM-0001");
+        dbPet.MicrochipId.Should().Be(request.MicrochipId);
     }
 
     [Fact]
@@ -112,6 +141,52 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var dbPet =
             await Context.Pets.SingleAsync(x => x.MicrochipId == _secondTestPet.MicrochipId);
         dbPet.Id.Should().Be(_secondTestPet.Id);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreatePetBecauseTitleAlreadyTaken()
+    {
+        // Arrange
+        var request = new CreatePetDto(
+            "444444444444444",
+            _secondTestPet.Description,
+            _secondTestPet.Name,
+            _secondTestPet.Species,
+            _secondTestPet.AgeYears,
+            _secondTestPet.IsVaccinated,
+            _secondTestPet.Attributes,
+            _secondTestPet.Title);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var dbPet = await Context.Pets.SingleAsync(x => x.MicrochipId == _secondTestPet.MicrochipId);
+        dbPet.Id.Should().Be(_secondTestPet.Id);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreatePetBecauseTitleIsInvalid()
+    {
+        // Arrange
+        var request = new CreatePetDto(
+            "555555555555555",
+            _firstTestPet.Description,
+            _firstTestPet.Name,
+            _firstTestPet.Species,
+            _firstTestPet.AgeYears,
+            _firstTestPet.IsVaccinated,
+            _firstTestPet.Attributes,
+            "ab");
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Context.Pets.AsNoTracking().CountAsync()).Should().Be(1);
     }
 
     [Fact]
@@ -146,7 +221,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             _thirdTestPet.IsVaccinated,
-            _thirdTestPet.Attributes);
+            _thirdTestPet.Attributes,
+            "PET-UPDATED-0001");
 
         // Act
         var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
@@ -157,6 +233,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
         responseDto.Should().NotBeNull();
         responseDto!.Id.Should().Be(_secondTestPet.Id.Value);
+        responseDto.Title.Should().Be("PET-UPDATED-0001");
         responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
@@ -169,7 +246,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 
         var dbPet = await Context.Pets.FirstOrDefaultAsync(x => x.Id == _secondTestPet.Id);
         dbPet.Should().NotBeNull();
-        dbPet!.MicrochipId.Should().Be(request.MicrochipId);
+        dbPet!.Title.Should().Be("PET-UPDATED-0001");
+        dbPet.MicrochipId.Should().Be(request.MicrochipId);
         dbPet.Description.Should().Be(request.Description);
         dbPet.Name.Should().Be(request.Name);
         dbPet.Species.Should().Be(request.Species);
@@ -224,6 +302,34 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         unchangedUpdatedPet.IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         unchangedUpdatedPet.Attributes.Should().Be(_secondTestPet.Attributes);
         unchangedUpdatedPet.UpdatedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdatePetBecauseTitleAlreadyTaken()
+    {
+        // Arrange
+        await Context.Pets.AddAsync(_firstTestPet);
+        await Context.SaveChangesAsync();
+
+        var request = new UpdatePetDto(
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            _thirdTestPet.IsVaccinated,
+            _thirdTestPet.Attributes,
+            _firstTestPet.Title);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var dbPet = await Context.Pets.AsNoTracking().SingleAsync(x => x.Id == _secondTestPet.Id);
+        dbPet.Title.Should().Be(_secondTestPet.Title);
+        dbPet.MicrochipId.Should().Be(_secondTestPet.MicrochipId);
     }
 
     [Fact]

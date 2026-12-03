@@ -79,6 +79,12 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         return entity ?? Option<Pet>.None;
     }
 
+    public async Task<Option<Pet>> GetByTitle(string title, CancellationToken cancellationToken)
+    {
+        var entity = await context.Pets.FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
+        return entity ?? Option<Pet>.None;
+    }
+
     public async Task<Option<Pet>> GetByMicrochipId(string microchipId, CancellationToken cancellationToken)
     {
         var entity = await context.Pets.FirstOrDefaultAsync(x => x.MicrochipId == microchipId, cancellationToken);

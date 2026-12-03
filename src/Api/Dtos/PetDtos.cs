@@ -4,6 +4,7 @@ namespace Api.Dtos;
 
 public record PetDto(
     Guid Id,
+    string Title,
     string MicrochipId,
     string Description,
     string Name,
@@ -17,6 +18,7 @@ public record PetDto(
     public static PetDto FromDomainModel(Pet pet)
         => new(
             pet.Id.Value,
+            pet.Title,
             pet.MicrochipId,
             pet.Description,
             pet.Name,
@@ -35,7 +37,8 @@ public record CreatePetDto(
     Species Species,
     int AgeYears,
     bool IsVaccinated,
-    PetAttributes? Attributes = null);
+    PetAttributes? Attributes = null,
+    string? Title = null);
 
 public record UpdatePetDto(
     string MicrochipId,
@@ -44,7 +47,8 @@ public record UpdatePetDto(
     Species Species,
     int AgeYears,
     bool IsVaccinated,
-    PetAttributes? Attributes = null);
+    PetAttributes? Attributes = null,
+    string? Title = null);
 
 public record SearchPetDto(
     string? MicrochipId = null,

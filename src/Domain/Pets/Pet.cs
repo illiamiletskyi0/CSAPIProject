@@ -3,6 +3,7 @@ namespace Domain.Pets;
 public class Pet
 {
     public PetId Id { get; private set; } = PetId.Empty();
+    public string Title { get; private set; } = string.Empty;
     public string MicrochipId { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
@@ -19,6 +20,7 @@ public class Pet
 
     private Pet(
         PetId id,
+        string title,
         string microchipId,
         string description,
         string name,
@@ -30,6 +32,7 @@ public class Pet
         DateTime? updatedAt)
     {
         Id = id;
+        Title = title;
         MicrochipId = microchipId;
         Description = description;
         Name = name;
@@ -43,6 +46,7 @@ public class Pet
 
     public static Pet New(
         PetId id,
+        string title,
         string microchipId,
         string description,
         string name,
@@ -51,10 +55,11 @@ public class Pet
         bool isVaccinated,
         PetAttributes? attributes = null)
     {
-        Validate(id, microchipId, description, name, species, ageYears);
+        Validate(id, title, microchipId, description, name, species, ageYears);
 
         return new Pet(
             id,
+            title,
             microchipId,
             description,
             name,
@@ -67,6 +72,7 @@ public class Pet
     }
 
     public void UpdateDetails(
+        string title,
         string microchipId,
         string description,
         string name,
@@ -75,8 +81,9 @@ public class Pet
         bool isVaccinated,
         PetAttributes? attributes = null)
     {
-        Validate(Id, microchipId, description, name, species, ageYears);
+        Validate(Id, title, microchipId, description, name, species, ageYears);
 
+        Title = title;
         MicrochipId = microchipId;
         Description = description;
         Name = name;
@@ -89,6 +96,7 @@ public class Pet
 
     private static void Validate(
         PetId id,
+        string title,
         string microchipId,
         string description,
         string name,
@@ -98,6 +106,13 @@ public class Pet
         if (id.Value == Guid.Empty)
         {
             throw new ArgumentException("Pet id cannot be empty.", nameof(id));
+        }
+
+        if (string.IsNullOrWhiteSpace(title) || title.Length is < 3 or > 255)
+        {
+            throw new ArgumentException(
+                "Title must contain between 3 and 255 characters.",
+                nameof(title));
         }
 
         if (string.IsNullOrWhiteSpace(microchipId) || microchipId.Length is < 3 or > 255)

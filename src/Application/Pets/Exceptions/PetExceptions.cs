@@ -8,8 +8,8 @@ public abstract class PetException(PetId petId, string message, Exception? inner
     public PetId PetId { get; } = petId;
 }
 
-public class PetAlreadyExistsException(PetId petId)
-    : PetException(petId, $"Pet already exists under id {petId}");
+public class PetAlreadyExistsException(PetId petId, string? message = null)
+    : PetException(petId, message ?? $"Pet already exists under id {petId}");
 
 public class PetNotFoundException(PetId petId)
     : PetException(petId, $"Pet not found under id {petId}");

@@ -59,6 +59,7 @@ public class PetsController(
     {
         var input = new CreatePetCommand
         {
+            Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,
             Name = request.Name,
@@ -83,6 +84,7 @@ public class PetsController(
         var input = new UpdatePetCommand
         {
             Id = id,
+            Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,
             Name = request.Name,

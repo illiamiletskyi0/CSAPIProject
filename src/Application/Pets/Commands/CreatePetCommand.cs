@@ -1,4 +1,5 @@
 using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.Pets.Exceptions;
 using Domain.Pets;
 using LanguageExt;
@@ -8,6 +9,7 @@ namespace Application.Pets.Commands;
 
 public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 {
+    public string? Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
     public required string Name { get; init; }
@@ -17,29 +19,49 @@ public record CreatePetCommand : IRequest<Either<PetException, Pet>>
     public PetAttributes Attributes { get; init; } = PetAttributes.Empty();
 }
 
-public class CreatePetCommandHandler(IPetRepository petRepository)
+public class CreatePetCommandHandler(
+    IPetRepository petRepository,
+    IPetTitleGenerator titleGenerator)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
         CreatePetCommand request,
         CancellationToken cancellationToken)
     {
-        var existingPet = await petRepository.GetByMicrochipId(request.MicrochipId,
-            cancellationToken);
+        var title = string.IsNullOrWhiteSpace(request.Title)
+            ? await titleGenerator.Next(cancellationToken)
+            : request.Title.Trim();
 
-        return await existingPet.MatchAsync(
-            p => new PetAlreadyExistsException(p.Id),
-            () => CreateEntity(request, cancellationToken));
+        var existingByTitle = await petRepository.GetByTitle(title, cancellationToken);
+
+        return await existingByTitle.MatchAsync(
+            p => new PetAlreadyExistsException(
+                p.Id,
+                $"Pet with title '{title}' already exists."),
+            async () =>
+            {
+                var existingByMicrochip = await petRepository.GetByMicrochipId(
+                    request.MicrochipId,
+                    cancellationToken);
+
+                return await existingByMicrochip.MatchAsync(
+                    p => new PetAlreadyExistsException(
+                        p.Id,
+                        $"Pet with microchip '{request.MicrochipId}' already exists."),
+                    () => CreateEntity(request, title, cancellationToken));
+            });
     }
 
     private async Task<Either<PetException, Pet>> CreateEntity(
         CreatePetCommand request,
+        string title,
         CancellationToken cancellationToken)
     {
         try
         {
             var pet = Pet.New(
                 PetId.New(),
+                title,
                 request.MicrochipId,
                 request.Description,
                 request.Name,

@@ -62,6 +62,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("varchar(50)")
                         .HasColumnName("species");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("title");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -72,6 +77,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("MicrochipId")
                         .IsUnique()
                         .HasDatabaseName("ix_pets_microchip_id");
+
+                    b.HasIndex("Title")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pets_title");
 
                     b.ToTable("pets", (string)null);
                 });

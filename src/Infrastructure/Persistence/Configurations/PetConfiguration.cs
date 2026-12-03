@@ -14,6 +14,13 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
         builder.Property(x => x.Id)
             .HasConversion(x => x.Value, x => new PetId(x));
 
+        builder.Property(x => x.Title)
+            .HasColumnType("varchar(255)")
+            .IsRequired();
+
+        builder.HasIndex(x => x.Title)
+            .IsUnique();
+
         builder.Property(x => x.MicrochipId)
             .HasColumnType("varchar(255)")
             .IsRequired();
