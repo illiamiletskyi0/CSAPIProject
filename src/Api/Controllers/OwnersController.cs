@@ -17,10 +17,20 @@ public class OwnersController(
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<OwnerDto>>> GetOwners(
-        [FromQuery] string? search,
+        [FromQuery] SearchOwnerDto request,
         CancellationToken cancellationToken)
     {
-        var owners = await ownerQueries.GetAll(search, cancellationToken);
+        var owners = await ownerQueries.GetAll(
+            request.FullName,
+            request.Phone,
+            request.Email,
+            request.Address,
+            request.CreatedAtFrom,
+            request.CreatedAtTo,
+            request.UpdatedAtFrom,
+            request.UpdatedAtTo,
+            cancellationToken);
+
         return owners.Select(OwnerDto.FromDomainModel).ToList();
     }
 

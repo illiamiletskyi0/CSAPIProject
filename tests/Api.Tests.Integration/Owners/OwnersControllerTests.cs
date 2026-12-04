@@ -253,7 +253,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ShouldSearchOwners()
+    public async Task ShouldSearchOwnersByFullName()
     {
         // Arrange
         await Context.Owners.AddAsync(_firstTestOwner);
@@ -261,7 +261,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync($"{_ownersRoute}?search=john");
+        var response = await Client.GetAsync($"{_ownersRoute}?fullName=john");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -270,6 +270,175 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
         responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldSearchOwnersByPhone()
+    {
+        // Arrange
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?phone=5011");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldSearchOwnersByEmail()
+    {
+        // Arrange
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?email=john.doe");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldSearchOwnersByAddress()
+    {
+        // Arrange
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?address=main");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldSearchOwnersByMultipleFields()
+    {
+        // Arrange
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_ownersRoute}?fullName=john&phone=5011&email=john.doe");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldFilterOwnersByCreatedAtRange()
+    {
+        // Arrange
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_ownersRoute}?createdAtFrom={from}&createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task ShouldFilterOwnersByCreatedAtFrom()
+    {
+        // Arrange
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?createdAtFrom={from}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterOwnersByCreatedAtTo()
+    {
+        // Arrange
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterOwnersByUpdatedAtRange()
+    {
+        // Arrange
+        var owner = await Context.Owners.SingleAsync(x => x.Id == _secondTestOwner.Id);
+        owner.UpdateDetails(
+            "Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Blue Street 5",
+            "Updated notes");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_ownersRoute}?updatedAtFrom={from}&updatedAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_secondTestOwner.Id.Value);
     }
 
 }

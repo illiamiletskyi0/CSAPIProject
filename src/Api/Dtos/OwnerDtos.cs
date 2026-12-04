@@ -68,6 +68,16 @@ public record OwnerDetailsDto(
             details.Pets.Select(PetSummaryDto.FromDomainModel).ToList());
 }
 
+public record SearchOwnerDto(
+    string? FullName = null,
+    string? Phone = null,
+    string? Email = null,
+    string? Address = null,
+    DateTime? CreatedAtFrom = null,
+    DateTime? CreatedAtTo = null,
+    DateTime? UpdatedAtFrom = null,
+    DateTime? UpdatedAtTo = null);
+
 public record CreateOwnerDto(
     string FullName,
     string Phone,

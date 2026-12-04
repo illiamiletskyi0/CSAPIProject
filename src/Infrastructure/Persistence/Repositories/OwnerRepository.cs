@@ -9,18 +9,67 @@ namespace Infrastructure.Persistence.Repositories;
 
 public class OwnerRepository(ApplicationDbContext context) : IOwnerRepository, IOwnerQueries
 {
-    public async Task<IReadOnlyList<Owner>> GetAll(string? search, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Owner>> GetAll(
+        string? fullName,
+        string? phone,
+        string? email,
+        string? address,
+        DateTime? createdAtFrom,
+        DateTime? createdAtTo,
+        DateTime? updatedAtFrom,
+        DateTime? updatedAtTo,
+        CancellationToken cancellationToken)
     {
         var query = context.Owners.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(fullName))
         {
-            var filter = search.Trim().ToLower();
+            var filter = fullName.Trim().ToLower();
+            query = query.Where(x => x.FullName.ToLower().Contains(filter));
+        }
 
+        if (!string.IsNullOrWhiteSpace(phone))
+        {
+            var filter = phone.Trim().ToLower();
+            query = query.Where(x => x.Phone.ToLower().Contains(filter));
+        }
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var filter = email.Trim().ToLower();
             query = query.Where(x =>
-                x.FullName.ToLower().Contains(filter) ||
-                x.Phone.ToLower().Contains(filter) ||
-                (x.Email != null && x.Email.ToLower().Contains(filter)));
+                x.Email != null && x.Email.ToLower().Contains(filter));
+        }
+
+        if (!string.IsNullOrWhiteSpace(address))
+        {
+            var filter = address.Trim().ToLower();
+            query = query.Where(x =>
+                x.Address != null && x.Address.ToLower().Contains(filter));
+        }
+
+        if (createdAtFrom is not null)
+        {
+            var from = DateTime.SpecifyKind(createdAtFrom.Value, DateTimeKind.Utc);
+            query = query.Where(x => x.CreatedAt >= from);
+        }
+
+        if (createdAtTo is not null)
+        {
+            var to = DateTime.SpecifyKind(createdAtTo.Value, DateTimeKind.Utc);
+            query = query.Where(x => x.CreatedAt <= to);
+        }
+
+        if (updatedAtFrom is not null)
+        {
+            var from = DateTime.SpecifyKind(updatedAtFrom.Value, DateTimeKind.Utc);
+            query = query.Where(x => x.UpdatedAt != null && x.UpdatedAt >= from);
+        }
+
+        if (updatedAtTo is not null)
+        {
+            var to = DateTime.SpecifyKind(updatedAtTo.Value, DateTimeKind.Utc);
+            query = query.Where(x => x.UpdatedAt != null && x.UpdatedAt <= to);
         }
 
         return await query
