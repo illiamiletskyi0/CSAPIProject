@@ -1,3 +1,4 @@
+using Application.PetCategories;
 using Domain.PetCategories;
 
 namespace Api.Dtos;
@@ -9,6 +10,20 @@ public record PetCategoryDto(
 {
     public static PetCategoryDto FromDomainModel(PetCategory category)
         => new(category.Id.Value, category.Name, category.CreatedAt);
+}
+
+public record PetCategoryDetailsDto(
+    Guid Id,
+    string Name,
+    DateTime CreatedAt,
+    IReadOnlyList<PetSummaryDto> Pets)
+{
+    public static PetCategoryDetailsDto FromDomainModel(PetCategoryDetails details)
+        => new(
+            details.Category.Id.Value,
+            details.Category.Name,
+            details.Category.CreatedAt,
+            details.Pets.Select(PetSummaryDto.FromDomainModel).ToList());
 }
 
 public record CreatePetCategoryDto(string Name);

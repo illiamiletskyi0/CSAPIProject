@@ -1,5 +1,6 @@
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
+using Application.PetCategories;
 using Domain.PetCategories;
 using Domain.Pets;
 using LanguageExt;
@@ -26,6 +27,33 @@ public class PetCategoryRepository(ApplicationDbContext context)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         return entity ?? Option<PetCategory>.None;
+    }
+
+    public async Task<Option<PetCategoryDetails>> GetDetails(
+        PetCategoryId id,
+        CancellationToken cancellationToken)
+    {
+        var category = await context.PetCategories
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (category is null)
+        {
+            return Option<PetCategoryDetails>.None;
+        }
+
+        var petIds = context.Set<PetCategoryLink>()
+            .Where(x => x.PetCategoryId == id)
+            .Select(x => x.PetId);
+
+        var pets = await context.Pets
+            .AsNoTracking()
+            .Where(x => petIds.Contains(x.Id))
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+
+        return Option<PetCategoryDetails>.Some(
+            new PetCategoryDetails(category, pets));
     }
 
     public async Task<Option<PetCategory>> GetByName(

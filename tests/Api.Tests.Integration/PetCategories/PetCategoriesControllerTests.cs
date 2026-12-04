@@ -109,10 +109,40 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var responseDto = await response.Content.ReadFromJsonAsync<PetCategoryDto>(JsonOptions);
+        var responseDto = await response.Content
+            .ReadFromJsonAsync<PetCategoryDetailsDto>(JsonOptions);
         responseDto.Should().NotBeNull();
         responseDto!.Id.Should().Be(_firstTestCategory.Id.Value);
         responseDto.Name.Should().Be(_firstTestCategory.Name);
+        responseDto.Pets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldGetPetCategoryByIdWithPets()
+    {
+        // Arrange
+        var owner = OwnersTestData.FirstTestOwner();
+        var pet = PetsTestData.FirstTestPet();
+        var category = await Context.PetCategories
+            .SingleAsync(x => x.Id == _firstTestCategory.Id);
+        pet.SyncCategories([category]);
+
+        await Context.Owners.AddAsync(owner);
+        await Context.Pets.AddAsync(pet);
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync(_categoryRoute);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDto = await response.Content
+            .ReadFromJsonAsync<PetCategoryDetailsDto>(JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Pets.Should().ContainSingle(x => x.Id == pet.Id.Value);
     }
 
     [Fact]

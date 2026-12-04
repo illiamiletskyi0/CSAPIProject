@@ -23,16 +23,16 @@ public class PetCategoriesController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<PetCategoryDto>> GetById(
+    public async Task<ActionResult<PetCategoryDetailsDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var category = await categoryQueries.GetById(
+        var category = await categoryQueries.GetDetails(
             new PetCategoryId(id),
             cancellationToken);
 
-        return category.Match<ActionResult<PetCategoryDto>>(
-            c => PetCategoryDto.FromDomainModel(c),
+        return category.Match<ActionResult<PetCategoryDetailsDto>>(
+            details => PetCategoryDetailsDto.FromDomainModel(details),
             () => NotFound());
     }
 

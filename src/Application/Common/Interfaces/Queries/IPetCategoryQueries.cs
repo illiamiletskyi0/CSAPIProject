@@ -1,3 +1,4 @@
+using Application.PetCategories;
 using Domain.PetCategories;
 using LanguageExt;
 
@@ -7,4 +8,7 @@ public interface IPetCategoryQueries
 {
     Task<IReadOnlyList<PetCategory>> GetAll(CancellationToken cancellationToken);
     Task<Option<PetCategory>> GetById(PetCategoryId id, CancellationToken cancellationToken);
+    Task<Option<PetCategoryDetails>> GetDetails(
+        PetCategoryId id,
+        CancellationToken cancellationToken);
 }
