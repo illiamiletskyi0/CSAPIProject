@@ -16,14 +16,16 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     private readonly Owner _firstTestOwner;
     private readonly Owner _secondTestOwner;
 
-    private readonly string _updateOwnerRoute;
+    private readonly string _ownersRoute;
+    private readonly string _ownerRoute;
 
     public OwnersControllerTests(IntegrationTestWebFactory factory) : base(factory)
     {
         _firstTestOwner = OwnersTestData.FirstTestOwner();
         _secondTestOwner = OwnersTestData.SecondTestOwner();
 
-        _updateOwnerRoute = $"owners/{_secondTestOwner.Id.Value}";
+        _ownersRoute = "owners";
+        _ownerRoute = $"{_ownersRoute}/{_secondTestOwner.Id.Value}";
     }
 
     public async Task InitializeAsync()
@@ -57,7 +59,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
             "Odesa, Sea Street 3");
 
         // Act
-        var response = await Client.PostAsJsonAsync("owners", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_ownersRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -81,7 +83,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new CreateOwnerDto("A", "123");
 
         // Act
-        var response = await Client.PostAsJsonAsync("owners", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_ownersRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -92,7 +94,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldGetOwnerById()
     {
         // Act
-        var response = await Client.GetAsync(_updateOwnerRoute);
+        var response = await Client.GetAsync(_ownerRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -109,7 +111,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldNotGetOwnerByIdBecauseNotFound()
     {
         // Act
-        var response = await Client.GetAsync($"owners/{Guid.NewGuid()}");
+        var response = await Client.GetAsync($"{_ownersRoute}/{Guid.NewGuid()}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -127,7 +129,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
             "Updated notes");
 
         // Act
-        var response = await Client.PutAsJsonAsync(_updateOwnerRoute, request, JsonOptions);
+        var response = await Client.PutAsJsonAsync(_ownerRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -155,7 +157,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
             "+380501110000");
 
         // Act
-        var response = await Client.PutAsJsonAsync($"owners/{Guid.NewGuid()}", request, JsonOptions);
+        var response = await Client.PutAsJsonAsync($"{_ownersRoute}/{Guid.NewGuid()}", request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -165,7 +167,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldDeleteOwner()
     {
         // Act
-        var response = await Client.DeleteAsync(_updateOwnerRoute);
+        var response = await Client.DeleteAsync(_ownerRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -177,7 +179,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldNotDeleteOwnerBecauseNotFound()
     {
         // Act
-        var response = await Client.DeleteAsync($"owners/{Guid.NewGuid()}");
+        var response = await Client.DeleteAsync($"{_ownersRoute}/{Guid.NewGuid()}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -195,7 +197,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.DeleteAsync($"owners/{_firstTestOwner.Id.Value}");
+        var response = await Client.DeleteAsync($"{_ownersRoute}/{_firstTestOwner.Id.Value}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -214,7 +216,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync("owners");
+        var response = await Client.GetAsync(_ownersRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -235,7 +237,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync("owners?search=john");
+        var response = await Client.GetAsync($"{_ownersRoute}?search=john");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -258,7 +260,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync($"owners/{_firstTestOwner.Id.Value}/pets");
+        var response = await Client.GetAsync($"{_ownersRoute}/{_firstTestOwner.Id.Value}/pets");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -274,7 +276,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldNotGetOwnerPetsBecauseOwnerNotFound()
     {
         // Act
-        var response = await Client.GetAsync($"owners/{Guid.NewGuid()}/pets");
+        var response = await Client.GetAsync($"{_ownersRoute}/{Guid.NewGuid()}/pets");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
