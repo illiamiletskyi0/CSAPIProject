@@ -17,11 +17,13 @@ public abstract class BaseIntegrationTest :
             Converters = { new JsonStringEnumConverter() }
         };
 
+    protected readonly IntegrationTestWebFactory Factory;
     protected readonly ApplicationDbContext Context;
     protected readonly HttpClient Client;
 
     protected BaseIntegrationTest(IntegrationTestWebFactory factory)
     {
+        Factory = factory;
         var scope = factory.Services.CreateScope();
         Context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions
