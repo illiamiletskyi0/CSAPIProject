@@ -1,0 +1,86 @@
+using Api.Dtos;
+using Api.Modules.Errors;
+using Application.Common.Interfaces.Queries;
+using Application.PetCategories.Commands;
+using Domain.PetCategories;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Api.Controllers;
+
+[Route("pet-categories")]
+[ApiController]
+public class PetCategoriesController(
+    ISender sender,
+    IPetCategoryQueries categoryQueries) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<PetCategoryDto>>> GetCategories(
+        CancellationToken cancellationToken)
+    {
+        var categories = await categoryQueries.GetAll(cancellationToken);
+        return categories.Select(PetCategoryDto.FromDomainModel).ToList();
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<PetCategoryDto>> GetById(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var category = await categoryQueries.GetById(
+            new PetCategoryId(id),
+            cancellationToken);
+
+        return category.Match<ActionResult<PetCategoryDto>>(
+            c => PetCategoryDto.FromDomainModel(c),
+            () => NotFound());
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<PetCategoryDto>> CreateCategory(
+        [FromBody] CreatePetCategoryDto request,
+        CancellationToken cancellationToken)
+    {
+        var input = new CreatePetCategoryCommand { Name = request.Name };
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<PetCategoryDto>>(
+            c => CreatedAtAction(
+                nameof(GetById),
+                new { id = c.Id.Value },
+                PetCategoryDto.FromDomainModel(c)),
+            e => e.ToObjectResult());
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<PetCategoryDto>> UpdateCategory(
+        Guid id,
+        [FromBody] UpdatePetCategoryDto request,
+        CancellationToken cancellationToken)
+    {
+        var input = new UpdatePetCategoryCommand
+        {
+            Id = id,
+            Name = request.Name
+        };
+
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<PetCategoryDto>>(
+            c => PetCategoryDto.FromDomainModel(c),
+            e => e.ToObjectResult());
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteCategory(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var input = new DeletePetCategoryCommand { Id = id };
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<IActionResult>(
+            _ => NoContent(),
+            e => e.ToObjectResult());
+    }
+}

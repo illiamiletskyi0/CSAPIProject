@@ -69,6 +69,33 @@ namespace Infrastructure.Migrations
                     b.ToTable("owners", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.PetCategories.PetCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pet_categories");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pet_categories_name");
+
+                    b.ToTable("pet_categories", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -139,6 +166,25 @@ namespace Infrastructure.Migrations
                     b.ToTable("pets", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Pets.PetCategoryLink", b =>
+                {
+                    b.Property<Guid>("PetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pet_id");
+
+                    b.Property<Guid>("PetCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pet_category_id");
+
+                    b.HasKey("PetId", "PetCategoryId")
+                        .HasName("pk_pet_category_links");
+
+                    b.HasIndex("PetCategoryId")
+                        .HasDatabaseName("ix_pet_category_links_pet_category_id");
+
+                    b.ToTable("pet_category_links", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.HasOne("Domain.Owners.Owner", "Owner")
@@ -163,7 +209,7 @@ namespace Infrastructure.Migrations
 
                             b1.HasKey("PetId");
 
-                            b1.ToTable("pets");
+                            b1.ToTable("pets", (string)null);
 
                             b1
                                 .ToJson("attributes")
@@ -178,6 +224,32 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Domain.Pets.PetCategoryLink", b =>
+                {
+                    b.HasOne("Domain.PetCategories.PetCategory", "PetCategory")
+                        .WithMany()
+                        .HasForeignKey("PetCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pet_category_links_pet_categories_pet_category_id");
+
+                    b.HasOne("Domain.Pets.Pet", "Pet")
+                        .WithMany("CategoryLinks")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pet_category_links_pets_pet_id");
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("PetCategory");
+                });
+
+            modelBuilder.Entity("Domain.Pets.Pet", b =>
+                {
+                    b.Navigation("CategoryLinks");
                 });
 #pragma warning restore 612, 618
         }

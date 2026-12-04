@@ -33,6 +33,8 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             .HasForeignKey(x => x.OwnerId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Ignore(x => x.Categories);
+
         builder.Property(x => x.MicrochipId)
             .HasColumnType("varchar(255)")
             .IsRequired();

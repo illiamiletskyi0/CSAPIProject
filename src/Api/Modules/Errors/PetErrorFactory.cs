@@ -7,6 +7,20 @@ public static class PetErrorFactory
 {
     public static ObjectResult ToObjectResult(this PetException error)
     {
+        if (error is PetCategoriesNotFoundException categoriesError)
+        {
+            return new ObjectResult(new
+            {
+                error = error.Message,
+                missingCategoryIds = categoriesError.MissingCategoryIds
+                    .Select(x => x.Value)
+                    .ToArray()
+            })
+            {
+                StatusCode = StatusCodes.Status404NotFound
+            };
+        }
+
         return new ObjectResult(error.Message)
         {
             StatusCode = error switch

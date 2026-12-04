@@ -2,6 +2,7 @@ using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
 using Application.Pets.Exceptions;
 using Domain.Owners;
+using Domain.PetCategories;
 using Domain.Pets;
 using LanguageExt;
 using MediatR;
@@ -11,6 +12,7 @@ namespace Application.Pets.Commands;
 public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 {
     public required OwnerId OwnerId { get; init; }
+    public required IReadOnlyCollection<Guid> CategoryIds { get; init; }
     public string? Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
@@ -24,6 +26,7 @@ public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 public class CreatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
+    IPetCategoryRepository categoryRepository,
     IPetTitleGenerator titleGenerator)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
@@ -34,12 +37,27 @@ public class CreatePetCommandHandler(
         var owner = await ownerRepository.GetById(request.OwnerId, cancellationToken);
 
         return await owner.MatchAsync(
-            _ => CreateWithUniqueTitle(request, cancellationToken),
+            _ => CreateWithCategories(request, cancellationToken),
             () => new PetOwnerNotFoundException(request.OwnerId));
+    }
+
+    private async Task<Either<PetException, Pet>> CreateWithCategories(
+        CreatePetCommand request,
+        CancellationToken cancellationToken)
+    {
+        var (categories, missingIds) = await ResolveCategories(request.CategoryIds, cancellationToken);
+
+        if (missingIds.Count > 0)
+        {
+            return new PetCategoriesNotFoundException(missingIds);
+        }
+
+        return await CreateWithUniqueTitle(request, categories, cancellationToken);
     }
 
     private async Task<Either<PetException, Pet>> CreateWithUniqueTitle(
         CreatePetCommand request,
+        IReadOnlyList<PetCategory> categories,
         CancellationToken cancellationToken)
     {
         var title = string.IsNullOrWhiteSpace(request.Title)
@@ -62,13 +80,14 @@ public class CreatePetCommandHandler(
                     p => new PetAlreadyExistsException(
                         p.Id,
                         $"Pet with microchip '{request.MicrochipId}' already exists."),
-                    () => CreateEntity(request, title, cancellationToken));
+                    () => CreateEntity(request, title, categories, cancellationToken));
             });
     }
 
     private async Task<Either<PetException, Pet>> CreateEntity(
         CreatePetCommand request,
         string title,
+        IReadOnlyList<PetCategory> categories,
         CancellationToken cancellationToken)
     {
         try
@@ -84,11 +103,39 @@ public class CreatePetCommandHandler(
                 request.AgeYears,
                 request.IsVaccinated,
                 request.Attributes);
+
+            pet.SyncCategories(categories);
+
             return await petRepository.Add(pet, cancellationToken);
         }
         catch (Exception exception)
         {
             return new PetUnhandledException(PetId.Empty(), exception);
         }
+    }
+
+    private async Task<(
+        IReadOnlyList<PetCategory> Categories,
+        IReadOnlyCollection<PetCategoryId> MissingIds)> ResolveCategories(
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken cancellationToken)
+    {
+        var requestedIds = categoryIds
+            .Select(id => new PetCategoryId(id))
+            .Distinct()
+            .ToList();
+
+        if (requestedIds.Count == 0)
+        {
+            return ([], []);
+        }
+
+        var categories = await categoryRepository.GetByIds(requestedIds, cancellationToken);
+        var foundIds = categories.Select(x => x.Id).ToHashSet();
+        var missingIds = requestedIds
+            .Where(id => !foundIds.Contains(id))
+            .ToList();
+
+        return (categories, missingIds);
     }
 }

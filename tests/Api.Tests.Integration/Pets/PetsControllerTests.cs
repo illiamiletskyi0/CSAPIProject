@@ -2,11 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos;
 using Domain.Owners;
+using Domain.PetCategories;
 using Domain.Pets;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Tests.Common;
 using Tests.Data.Owners;
+using Tests.Data.PetCategories;
 using Tests.Data.Pets;
 using Xunit;
 
@@ -16,29 +18,40 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 {
     private readonly Owner _testOwner;
     private readonly Owner _secondTestOwner;
+    private readonly PetCategory _firstCategory;
+    private readonly PetCategory _secondCategory;
+    private readonly IReadOnlyCollection<Guid> _categoryIds;
     private readonly Pet _firstTestPet;
     private readonly Pet _secondTestPet;
     private readonly Pet _thirdTestPet;
 
-    private readonly string _createPetRoute;
-    private readonly string _updatePetRoute;
+    private readonly string _petsRoute;
+    private readonly string _petRoute;
+    private readonly string _filterRoute;
 
     public PetsControllerTests(IntegrationTestWebFactory factory) : base(factory)
     {
         _testOwner = OwnersTestData.FirstTestOwner();
         _secondTestOwner = OwnersTestData.SecondTestOwner();
+        _firstCategory = PetCategoriesTestData.FirstTestCategory();
+        _secondCategory = PetCategoriesTestData.SecondTestCategory();
+        _categoryIds = [_firstCategory.Id.Value];
         _firstTestPet = PetsTestData.FirstTestPet();
         _secondTestPet = PetsTestData.SecondTestPet();
         _thirdTestPet = PetsTestData.ThirdTestPet();
 
-        _createPetRoute = "pets";
-        _updatePetRoute = $"pets/{_secondTestPet.Id}";
+        _petsRoute = "pets";
+        _petRoute = $"{_petsRoute}/{_secondTestPet.Id}";
+        _filterRoute = $"{_petsRoute}/filter";
     }
 
     public async Task InitializeAsync()
     {
+        await Context.PetCategories.AddRangeAsync(_firstCategory, _secondCategory);
         await Context.Owners.AddAsync(_testOwner);
         await Context.Owners.AddAsync(_secondTestOwner);
+
+        _secondTestPet.SyncCategories([_firstCategory]);
         await Context.Pets.AddAsync(_secondTestPet);
 
         await Context.SaveChangesAsync();
@@ -52,6 +65,10 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         await Context.SaveChangesAsync();
 
         Context.Owners.RemoveRange(Context.Owners);
+
+        await Context.SaveChangesAsync();
+
+        Context.PetCategories.RemoveRange(Context.PetCategories);
 
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -69,10 +86,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             _firstTestPet.IsVaccinated,
-            _firstTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _firstTestPet.Attributes);
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.IsSuccessStatusCode.Should().BeTrue();
@@ -81,6 +99,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto!.Title.Should().StartWith("PET-");
         responseDto.Owner.Id.Should().Be(_testOwner.Id.Value);
         responseDto.Owner.FullName.Should().Be(_testOwner.FullName);
+        responseDto.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id.Value);
         responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
@@ -90,11 +109,14 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.Attributes.Should().Be(request.Attributes);
         responseDto.UpdatedAt.Should().BeNull();
 
-        var dbPet = await Context.Pets.FirstOrDefaultAsync(x =>
-            x.Id == new PetId(responseDto.Id));
+        var dbPet = await Context.Pets
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
+            .FirstOrDefaultAsync(x => x.Id == new PetId(responseDto.Id));
 
         dbPet.Should().NotBeNull();
         dbPet!.Title.Should().Be(responseDto.Title);
+        dbPet.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id);
         dbPet.MicrochipId.Should().Be(request.MicrochipId);
         dbPet.Description.Should().Be(request.Description);
         dbPet.Name.Should().Be(request.Name);
@@ -117,11 +139,12 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             Species.Dog,
             3,
             true,
-            new PetAttributes("Labrador", 12.5m, null),
+            CategoryIds: _categoryIds,
+            Attributes: new PetAttributes("Labrador", 12.5m, null),
             "PET-CUSTOM-0001");
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.IsSuccessStatusCode.Should().BeTrue();
@@ -145,10 +168,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
             _secondTestPet.IsVaccinated,
-            _secondTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _secondTestPet.Attributes);
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.IsSuccessStatusCode.Should().BeFalse();
@@ -172,11 +196,12 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
             _secondTestPet.IsVaccinated,
-            _secondTestPet.Attributes,
+            CategoryIds: _categoryIds,
+            Attributes: _secondTestPet.Attributes,
             _secondTestPet.Title);
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -197,11 +222,12 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             _firstTestPet.IsVaccinated,
-            _firstTestPet.Attributes,
+            CategoryIds: _categoryIds,
+            Attributes: _firstTestPet.Attributes,
             "ab");
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -220,10 +246,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             0,
             _firstTestPet.IsVaccinated,
-            _firstTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _firstTestPet.Attributes);
 
         // Act
-        var response = await Client.PostAsJsonAsync(_createPetRoute, request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -242,11 +269,12 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             _thirdTestPet.IsVaccinated,
-            _thirdTestPet.Attributes,
+            CategoryIds: _categoryIds,
+            Attributes: _thirdTestPet.Attributes,
             "PET-UPDATED-0001");
 
         // Act
-        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -256,6 +284,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto!.Id.Should().Be(_secondTestPet.Id.Value);
         responseDto.Title.Should().Be("PET-UPDATED-0001");
         responseDto.Owner.Id.Should().Be(_testOwner.Id.Value);
+        responseDto.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id.Value);
         responseDto.MicrochipId.Should().Be(request.MicrochipId);
         responseDto.Description.Should().Be(request.Description);
         responseDto.Name.Should().Be(request.Name);
@@ -266,9 +295,13 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.UpdatedAt.Should().NotBeNull();
         responseDto.UpdatedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
 
-        var dbPet = await Context.Pets.FirstOrDefaultAsync(x => x.Id == _secondTestPet.Id);
+        var dbPet = await Context.Pets
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
+            .FirstOrDefaultAsync(x => x.Id == _secondTestPet.Id);
         dbPet.Should().NotBeNull();
         dbPet!.Title.Should().Be("PET-UPDATED-0001");
+        dbPet.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id);
         dbPet.MicrochipId.Should().Be(request.MicrochipId);
         dbPet.Description.Should().Be(request.Description);
         dbPet.Name.Should().Be(request.Name);
@@ -292,10 +325,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             _thirdTestPet.IsVaccinated,
-            _thirdTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _thirdTestPet.Attributes);
 
         // Act
-        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -307,6 +341,115 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
 
         var dbPet = await Context.Pets.SingleAsync(x => x.Id == _secondTestPet.Id);
         dbPet.OwnerId.Should().Be(_secondTestOwner.Id);
+    }
+
+    [Fact]
+    public async Task ShouldUpdatePetCategories()
+    {
+        // Arrange
+        var request = new UpdatePetDto(
+            _testOwner.Id.Value,
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            _thirdTestPet.IsVaccinated,
+            CategoryIds: [_secondCategory.Id.Value],
+            Attributes: _thirdTestPet.Attributes);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Categories.Should().ContainSingle(x => x.Id == _secondCategory.Id.Value);
+        responseDto.Categories.Should().NotContain(x => x.Id == _firstCategory.Id.Value);
+
+        var dbPet = await Context.Pets
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
+            .SingleAsync(x => x.Id == _secondTestPet.Id);
+
+        dbPet.Categories.Should().ContainSingle(x => x.Id == _secondCategory.Id);
+        dbPet.Categories.Should().NotContain(x => x.Id == _firstCategory.Id);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreatePetBecauseCategoryNotFound()
+    {
+        // Arrange
+        var missingCategoryId = Guid.NewGuid();
+        var request = new CreatePetDto(
+            _testOwner.Id.Value,
+            "666666666666666",
+            _firstTestPet.Description,
+            _firstTestPet.Name,
+            _firstTestPet.Species,
+            _firstTestPet.AgeYears,
+            _firstTestPet.IsVaccinated,
+            CategoryIds: [missingCategoryId],
+            Attributes: _firstTestPet.Attributes);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain(missingCategoryId.ToString());
+        (await Context.Pets.AsNoTracking().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreatePetBecauseCategoryIdsAreEmpty()
+    {
+        // Arrange
+        var request = new CreatePetDto(
+            _testOwner.Id.Value,
+            "777777777777777",
+            _firstTestPet.Description,
+            _firstTestPet.Name,
+            _firstTestPet.Species,
+            _firstTestPet.AgeYears,
+            _firstTestPet.IsVaccinated,
+            CategoryIds: [],
+            Attributes: _firstTestPet.Attributes);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Context.Pets.AsNoTracking().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdatePetBecauseCategoryNotFound()
+    {
+        // Arrange
+        var missingCategoryId = Guid.NewGuid();
+        var request = new UpdatePetDto(
+            _testOwner.Id.Value,
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            _thirdTestPet.IsVaccinated,
+            CategoryIds: [missingCategoryId],
+            Attributes: _thirdTestPet.Attributes);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain(missingCategoryId.ToString());
     }
 
     [Fact]
@@ -324,10 +467,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             _firstTestPet.IsVaccinated,
-            _firstTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _firstTestPet.Attributes);
 
         // Act
-        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -371,11 +515,12 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             _thirdTestPet.IsVaccinated,
-            _thirdTestPet.Attributes,
+            CategoryIds: _categoryIds,
+            Attributes: _thirdTestPet.Attributes,
             _firstTestPet.Title);
 
         // Act
-        var response = await Client.PutAsJsonAsync(_updatePetRoute, request, JsonOptions);
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -397,10 +542,11 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             _thirdTestPet.IsVaccinated,
-            _thirdTestPet.Attributes);
+            CategoryIds: _categoryIds,
+            Attributes: _thirdTestPet.Attributes);
 
         // Act
-        var response = await Client.PutAsJsonAsync($"pets/{Guid.NewGuid()}", request, JsonOptions);
+        var response = await Client.PutAsJsonAsync($"{_petsRoute}/{Guid.NewGuid()}", request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -421,10 +567,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldDeletePet()
     {
-        // Arrange
-
         // Act
-        var response = await Client.DeleteAsync(_updatePetRoute);
+        var response = await Client.DeleteAsync(_petRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -434,10 +578,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeletePetBecausePetNotFound()
     {
-        // Arrange
-
         // Act
-        var response = await Client.DeleteAsync($"pets/{Guid.NewGuid()}");
+        var response = await Client.DeleteAsync($"{_petsRoute}/{Guid.NewGuid()}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -463,7 +605,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync("pets");
+        var response = await Client.GetAsync(_petsRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -483,6 +625,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         firstDto.UpdatedAt.Should().BeNull();
 
         var secondDto = responseDtos.Single(x => x.Id == _secondTestPet.Id.Value);
+        secondDto.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id.Value);
         secondDto.MicrochipId.Should().Be(_secondTestPet.MicrochipId);
         secondDto.Description.Should().Be(_secondTestPet.Description);
         secondDto.Name.Should().Be(_secondTestPet.Name);
@@ -502,7 +645,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         Context.ChangeTracker.Clear();
 
         // Act
-        var response = await Client.GetAsync("pets");
+        var response = await Client.GetAsync(_petsRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -515,11 +658,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetPetById()
     {
-        // Arrange
-        var route = $"pets/{_secondTestPet.Id.Value}";
-
         // Act
-        var response = await Client.GetAsync(route);
+        var response = await Client.GetAsync(_petRoute);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -527,6 +667,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
         responseDto.Should().NotBeNull();
         responseDto!.Id.Should().Be(_secondTestPet.Id.Value);
+        responseDto.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id.Value);
         responseDto.MicrochipId.Should().Be(_secondTestPet.MicrochipId);
         responseDto.Description.Should().Be(_secondTestPet.Description);
         responseDto.Name.Should().Be(_secondTestPet.Name);
@@ -541,7 +682,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldNotGetPetByIdBecausePetNotFound()
     {
         // Arrange
-        var route = $"pets/{Guid.NewGuid()}";
+        var route = $"{_petsRoute}/{Guid.NewGuid()}";
 
         // Act
         var response = await Client.GetAsync(route);
@@ -561,7 +702,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(MicrochipId: "9876");
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -585,7 +726,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(Name: "fluf");
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -609,7 +750,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(Species: Species.Dog);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -632,7 +773,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(AgeYearsFrom: 3);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -655,7 +796,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(AgeYearsTo: 2);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -678,7 +819,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(AgeYearsFrom: 2, AgeYearsTo: 3);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -701,7 +842,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(IsVaccinated: false);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -720,7 +861,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(CreatedAtFrom: DateTime.UtcNow.AddDays(1));
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -737,7 +878,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(CreatedAtTo: DateTime.UtcNow.AddDays(-1));
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -760,7 +901,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var request = new SearchPetDto(CreatedAtFrom: from, CreatedAtTo: to);
 
         // Act
-        var response = await Client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);

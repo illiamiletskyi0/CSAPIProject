@@ -1,4 +1,5 @@
 using Domain.Owners;
+using Domain.PetCategories;
 
 namespace Domain.Pets;
 
@@ -15,6 +16,9 @@ public class Pet
     public int AgeYears { get; private set; }
     public bool IsVaccinated { get; private set; }
     public PetAttributes Attributes { get; private set; } = PetAttributes.Empty();
+    public ICollection<PetCategoryLink> CategoryLinks { get; private set; } = new List<PetCategoryLink>();
+    public IReadOnlyCollection<PetCategory> Categories
+        => CategoryLinks.Select(x => x.PetCategory).ToList();
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
@@ -103,6 +107,29 @@ public class Pet
         IsVaccinated = isVaccinated;
         Attributes = attributes ?? PetAttributes.Empty();
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SyncCategories(IEnumerable<PetCategory> categories)
+    {
+        var incoming = categories
+            .GroupBy(x => x.Id)
+            .ToDictionary(x => x.Key, x => x.First());
+
+        foreach (var link in CategoryLinks.ToList())
+        {
+            if (!incoming.ContainsKey(link.PetCategoryId))
+            {
+                CategoryLinks.Remove(link);
+            }
+        }
+
+        foreach (var category in incoming.Values)
+        {
+            if (CategoryLinks.All(x => x.PetCategoryId != category.Id))
+            {
+                CategoryLinks.Add(new PetCategoryLink(Id, category));
+            }
+        }
     }
 
     private static void Validate(

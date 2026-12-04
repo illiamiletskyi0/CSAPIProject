@@ -8,6 +8,8 @@ public class UpdatePetCommandValidator : AbstractValidator<UpdatePetCommand>
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.OwnerId.Value).NotEmpty();
+        RuleFor(x => x.CategoryIds).NotEmpty();
+        RuleForEach(x => x.CategoryIds).NotEmpty();
         RuleFor(x => x.Title)
             .Length(3, 255)
             .When(x => !string.IsNullOrWhiteSpace(x.Title));

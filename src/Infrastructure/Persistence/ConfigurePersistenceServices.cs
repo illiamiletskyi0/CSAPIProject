@@ -47,6 +47,11 @@ public static class ConfigurePersistenceServices
             provider.GetRequiredService<OwnerRepository>());
         services.AddScoped<IOwnerQueries>(provider =>
             provider.GetRequiredService<OwnerRepository>());
+        services.AddScoped<PetCategoryRepository>();
+        services.AddScoped<IPetCategoryRepository>(provider =>
+            provider.GetRequiredService<PetCategoryRepository>());
+        services.AddScoped<IPetCategoryQueries>(provider =>
+            provider.GetRequiredService<PetCategoryRepository>());
         services.AddScoped<IPetTitleGenerator, PetTitleGenerator>();
     }
 }

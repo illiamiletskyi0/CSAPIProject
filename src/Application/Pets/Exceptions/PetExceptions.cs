@@ -1,4 +1,5 @@
 using Domain.Owners;
+using Domain.PetCategories;
 using Domain.Pets;
 
 namespace Application.Pets.Exceptions;
@@ -17,6 +18,14 @@ public class PetNotFoundException(PetId petId)
 
 public class PetOwnerNotFoundException(OwnerId ownerId)
     : PetException(PetId.Empty(), $"Owner not found under id {ownerId}");
+
+public class PetCategoriesNotFoundException(IReadOnlyCollection<PetCategoryId> missingCategoryIds)
+    : PetException(
+        PetId.Empty(),
+        $"Patient categories were not found: {string.Join(", ", missingCategoryIds)}")
+{
+    public IReadOnlyCollection<PetCategoryId> MissingCategoryIds { get; } = missingCategoryIds;
+}
 
 public class PetUnhandledException(PetId petId, Exception? innerException = null)
     : PetException(petId, $"Unhandled exception under id {petId}", innerException);

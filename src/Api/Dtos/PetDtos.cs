@@ -16,6 +16,7 @@ public record PetDto(
     Guid Id,
     string Title,
     PetOwnerDto Owner,
+    IReadOnlyList<PetCategoryDto> Categories,
     string MicrochipId,
     string Description,
     string Name,
@@ -35,6 +36,10 @@ public record PetDto(
             pet.Id.Value,
             pet.Title,
             PetOwnerDto.FromDomainModel(owner),
+            pet.Categories
+                .OrderBy(x => x.Name)
+                .Select(PetCategoryDto.FromDomainModel)
+                .ToList(),
             pet.MicrochipId,
             pet.Description,
             pet.Name,
@@ -55,6 +60,7 @@ public record CreatePetDto(
     Species Species,
     int AgeYears,
     bool IsVaccinated,
+    IReadOnlyCollection<Guid> CategoryIds,
     PetAttributes? Attributes = null,
     string? Title = null);
 
@@ -66,6 +72,7 @@ public record UpdatePetDto(
     Species Species,
     int AgeYears,
     bool IsVaccinated,
+    IReadOnlyCollection<Guid> CategoryIds,
     PetAttributes? Attributes = null,
     string? Title = null);
 

@@ -61,6 +61,7 @@ public class PetsController(
         var input = new CreatePetCommand
         {
             OwnerId = new OwnerId(request.OwnerId),
+            CategoryIds = request.CategoryIds,
             Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,
@@ -87,6 +88,7 @@ public class PetsController(
         {
             Id = id,
             OwnerId = new OwnerId(request.OwnerId),
+            CategoryIds = request.CategoryIds,
             Title = request.Title,
             MicrochipId = request.MicrochipId,
             Description = request.Description,

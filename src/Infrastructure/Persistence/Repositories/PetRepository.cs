@@ -14,6 +14,8 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         return await context.Pets
             .AsNoTracking()
             .Include(x => x.Owner)
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
             .ToListAsync(cancellationToken);
     }
 
@@ -30,7 +32,9 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
     {
         IQueryable<Pet> query = context.Pets
             .AsNoTracking()
-            .Include(x => x.Owner);
+            .Include(x => x.Owner)
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory);
 
         if (!string.IsNullOrEmpty(microchipId))
         {
@@ -84,6 +88,8 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         return await context.Pets
             .AsNoTracking()
             .Include(x => x.Owner)
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
             .Where(x => x.OwnerId == ownerId)
             .ToListAsync(cancellationToken);
     }
@@ -92,6 +98,8 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
     {
         var entity = await context.Pets
             .Include(x => x.Owner)
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         return entity ?? Option<Pet>.None;
     }
@@ -118,14 +126,19 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
 
     public async Task<Pet> Update(Pet pet, CancellationToken cancellationToken)
     {
-        context.Pets.Update(pet);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        if (pet.Owner is not null)
+        try
         {
-            context.Entry(pet.Owner).State = EntityState.Unchanged;
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
         }
 
-        await context.SaveChangesAsync(cancellationToken);
         await LoadOwnerAsync(pet, cancellationToken);
         return pet;
     }
