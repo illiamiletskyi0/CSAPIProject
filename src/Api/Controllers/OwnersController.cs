@@ -13,8 +13,7 @@ namespace Api.Controllers;
 [ApiController]
 public class OwnersController(
     ISender sender,
-    IOwnerQueries ownerQueries,
-    IPetQueries petQueries) : ControllerBase
+    IOwnerQueries ownerQueries) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<OwnerDto>>> GetOwners(
@@ -26,28 +25,14 @@ public class OwnersController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<OwnerDto>> GetById(
+    public async Task<ActionResult<OwnerDetailsDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var owner = await ownerQueries.GetById(new OwnerId(id), cancellationToken);
+        var owner = await ownerQueries.GetDetails(new OwnerId(id), cancellationToken);
 
-        return owner.Match<ActionResult<OwnerDto>>(
-            o => OwnerDto.FromDomainModel(o),
-            () => NotFound());
-    }
-
-    [HttpGet("{id:guid}/pets")]
-    public async Task<ActionResult<IReadOnlyList<PetDto>>> GetPets(
-        Guid id,
-        CancellationToken cancellationToken)
-    {
-        var pets = await petQueries.GetByOwnerId(
-            new OwnerId(id),
-            cancellationToken);
-
-        return pets.Match<ActionResult<IReadOnlyList<PetDto>>>(
-            list => list.Select(PetDto.FromDomainModel).ToList(),
+        return owner.Match<ActionResult<OwnerDetailsDto>>(
+            details => OwnerDetailsDto.FromDomainModel(details),
             () => NotFound());
     }
 

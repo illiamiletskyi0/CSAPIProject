@@ -1,5 +1,6 @@
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
+using Application.Owners;
 using Domain.Owners;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,28 @@ public class OwnerRepository(ApplicationDbContext context) : IOwnerRepository, I
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         return entity ?? Option<Owner>.None;
+    }
+
+    public async Task<Option<OwnerDetails>> GetDetails(
+        OwnerId id,
+        CancellationToken cancellationToken)
+    {
+        var owner = await context.Owners
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (owner is null)
+        {
+            return Option<OwnerDetails>.None;
+        }
+
+        var pets = await context.Pets
+            .AsNoTracking()
+            .Where(x => x.OwnerId == id)
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+
+        return Option<OwnerDetails>.Some(new OwnerDetails(owner, pets));
     }
 
     public async Task<Owner> Add(Owner owner, CancellationToken cancellationToken)

@@ -99,12 +99,36 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var responseDto = await response.Content.ReadFromJsonAsync<OwnerDto>(JsonOptions);
+        var responseDto = await response.Content.ReadFromJsonAsync<OwnerDetailsDto>(JsonOptions);
         responseDto.Should().NotBeNull();
         responseDto!.Id.Should().Be(_secondTestOwner.Id.Value);
         responseDto.FullName.Should().Be(_secondTestOwner.FullName);
         responseDto.Phone.Should().Be(_secondTestOwner.Phone);
         responseDto.Email.Should().Be(_secondTestOwner.Email);
+        responseDto.Pets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldGetOwnerByIdWithPets()
+    {
+        // Arrange
+        var pet = PetsTestData.FirstTestPet();
+        await Context.Owners.AddAsync(_firstTestOwner);
+        await Context.Pets.AddAsync(pet);
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}/{_firstTestOwner.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDto = await response.Content.ReadFromJsonAsync<OwnerDetailsDto>(JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDto.Pets.Should().ContainSingle(x => x.Id == pet.Id.Value);
     }
 
     [Fact]
@@ -248,37 +272,4 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
     }
 
-    [Fact]
-    public async Task ShouldGetOwnerPets()
-    {
-        // Arrange
-        var pet = PetsTestData.FirstTestPet();
-        await Context.Owners.AddAsync(_firstTestOwner);
-        await Context.Pets.AddAsync(pet);
-
-        await Context.SaveChangesAsync();
-        Context.ChangeTracker.Clear();
-
-        // Act
-        var response = await Client.GetAsync($"{_ownersRoute}/{_firstTestOwner.Id.Value}/pets");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var responseDtos = await response.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
-        responseDtos.Should().NotBeNull();
-        responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(pet.Id.Value);
-        responseDtos[0].Owner.Id.Should().Be(_firstTestOwner.Id.Value);
-    }
-
-    [Fact]
-    public async Task ShouldNotGetOwnerPetsBecauseOwnerNotFound()
-    {
-        // Act
-        var response = await Client.GetAsync($"{_ownersRoute}/{Guid.NewGuid()}/pets");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
 }

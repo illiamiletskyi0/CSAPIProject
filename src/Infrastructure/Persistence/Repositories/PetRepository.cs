@@ -83,30 +83,6 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<Option<IReadOnlyList<Pet>>> GetByOwnerId(
-        OwnerId ownerId,
-        CancellationToken cancellationToken)
-    {
-        var ownerExists = await context.Owners
-            .AsNoTracking()
-            .AnyAsync(x => x.Id == ownerId, cancellationToken);
-
-        if (!ownerExists)
-        {
-            return Option<IReadOnlyList<Pet>>.None;
-        }
-
-        var pets = await context.Pets
-            .AsNoTracking()
-            .Include(x => x.Owner)
-            .Include(x => x.CategoryLinks)
-            .ThenInclude(x => x.PetCategory)
-            .Where(x => x.OwnerId == ownerId)
-            .ToListAsync(cancellationToken);
-
-        return Option<IReadOnlyList<Pet>>.Some(pets);
-    }
-
     public async Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken)
     {
         var entity = await context.Pets
