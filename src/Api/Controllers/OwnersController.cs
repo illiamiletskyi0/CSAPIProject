@@ -42,16 +42,13 @@ public class OwnersController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var ownerId = new OwnerId(id);
-        var owner = await ownerQueries.GetById(ownerId, cancellationToken);
+        var pets = await petQueries.GetByOwnerId(
+            new OwnerId(id),
+            cancellationToken);
 
-        if (owner.IsNone)
-        {
-            return NotFound();
-        }
-
-        var pets = await petQueries.GetByOwnerId(ownerId, cancellationToken);
-        return pets.Select(PetDto.FromDomainModel).ToList();
+        return pets.Match<ActionResult<IReadOnlyList<PetDto>>>(
+            list => list.Select(PetDto.FromDomainModel).ToList(),
+            () => NotFound());
     }
 
     [HttpPost]
