@@ -22,6 +22,50 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Attachments.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("original_name");
+
+                    b.Property<Guid>("PetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pet_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("storage_path");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attachments");
+
+                    b.HasIndex("PetId")
+                        .HasDatabaseName("ix_attachments_pet_id");
+
+                    b.ToTable("attachments", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Owners.Owner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -185,6 +229,18 @@ namespace Infrastructure.Migrations
                     b.ToTable("pet_category_links", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Attachments.Attachment", b =>
+                {
+                    b.HasOne("Domain.Pets.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_pets_pet_id");
+
+                    b.Navigation("Pet");
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.HasOne("Domain.Owners.Owner", "Owner")
@@ -209,7 +265,7 @@ namespace Infrastructure.Migrations
 
                             b1.HasKey("PetId");
 
-                            b1.ToTable("pets", (string)null);
+                            b1.ToTable("pets");
 
                             b1
                                 .ToJson("attributes")

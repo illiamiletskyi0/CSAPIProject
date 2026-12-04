@@ -1,8 +1,12 @@
+using Application.Attachments;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
+using Application.Common.Interfaces.Storage;
+using Application.Common.Settings;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
+using Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -32,6 +36,8 @@ public static class ConfigurePersistenceServices
                 warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning);
                 warnings.Ignore(RelationalEventId.PendingModelChangesWarning);
             }));
+        services.Configure<AttachmentOptions>(configuration.GetSection("Attachments"));
+        services.Configure<BackblazeOptions>(configuration.GetSection("Backblaze"));
         services.AddScoped<ApplicationDbContextInitialiser>();
         services.AddRepositories();
     }
@@ -52,6 +58,12 @@ public static class ConfigurePersistenceServices
             provider.GetRequiredService<PetCategoryRepository>());
         services.AddScoped<IPetCategoryQueries>(provider =>
             provider.GetRequiredService<PetCategoryRepository>());
+        services.AddScoped<AttachmentRepository>();
+        services.AddScoped<IAttachmentRepository>(provider =>
+            provider.GetRequiredService<AttachmentRepository>());
+        services.AddScoped<IAttachmentQueries>(provider =>
+            provider.GetRequiredService<AttachmentRepository>());
+        services.AddSingleton<IFileStorage, BackblazeFileStorage>();
         services.AddScoped<IPetTitleGenerator, PetTitleGenerator>();
     }
 }
