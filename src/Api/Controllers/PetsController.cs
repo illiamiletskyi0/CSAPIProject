@@ -43,13 +43,13 @@ public class PetsController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<PetDto>> GetById(Guid id,
+    public async Task<ActionResult<PetDetailsDto>> GetById(Guid id,
         CancellationToken cancellationToken)
     {
         var pet = await petQueries.GetById(new PetId(id), cancellationToken);
 
-        return pet.Match<ActionResult<PetDto>>(
-            p => PetDto.FromDomainModel(p),
+        return pet.Match<ActionResult<PetDetailsDto>>(
+            p => PetDetailsDto.FromDomainModel(p),
             () => NotFound());
     }
 

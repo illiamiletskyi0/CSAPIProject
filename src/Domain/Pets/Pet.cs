@@ -1,3 +1,4 @@
+using Domain.Attachments;
 using Domain.Owners;
 using Domain.PetCategories;
 
@@ -19,6 +20,7 @@ public class Pet
     public ICollection<PetCategoryLink> CategoryLinks { get; private set; } = new List<PetCategoryLink>();
     public IReadOnlyCollection<PetCategory> Categories
         => CategoryLinks.Select(x => x.PetCategory).ToList();
+    public ICollection<Attachment> Attachments { get; private set; } = new List<Attachment>();
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 

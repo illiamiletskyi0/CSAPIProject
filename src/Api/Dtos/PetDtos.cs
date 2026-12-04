@@ -52,6 +52,51 @@ public record PetDto(
     }
 }
 
+public record PetDetailsDto(
+    Guid Id,
+    string Title,
+    PetOwnerDto Owner,
+    IReadOnlyList<PetCategoryDto> Categories,
+    IReadOnlyList<AttachmentDto> Attachments,
+    string MicrochipId,
+    string Description,
+    string Name,
+    Species Species,
+    int AgeYears,
+    bool IsVaccinated,
+    PetAttributes Attributes,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt)
+{
+    public static PetDetailsDto FromDomainModel(Pet pet)
+    {
+        var owner = pet.Owner
+            ?? throw new InvalidOperationException($"Owner for pet {pet.Id} was not loaded.");
+
+        return new(
+            pet.Id.Value,
+            pet.Title,
+            PetOwnerDto.FromDomainModel(owner),
+            pet.Categories
+                .OrderBy(x => x.Name)
+                .Select(PetCategoryDto.FromDomainModel)
+                .ToList(),
+            pet.Attachments
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(AttachmentDto.FromDomainModel)
+                .ToList(),
+            pet.MicrochipId,
+            pet.Description,
+            pet.Name,
+            pet.Species,
+            pet.AgeYears,
+            pet.IsVaccinated,
+            pet.Attributes,
+            pet.CreatedAt,
+            pet.UpdatedAt);
+    }
+}
+
 public record CreatePetDto(
     Guid OwnerId,
     string MicrochipId,

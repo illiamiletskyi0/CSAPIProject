@@ -84,6 +84,40 @@ public class PetImagesControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldGetPetDetailsWithAttachments()
+    {
+        // Arrange
+        using var content = CreateImageContent([1, 2, 3], "pet.png", "image/png");
+        var uploadResponse = await Client.PostAsync(_uploadRoute, content);
+        var uploaded = await uploadResponse.Content.ReadFromJsonAsync<AttachmentDto>(JsonOptions);
+
+        // Act
+        var response = await Client.GetAsync($"pets/{_pet.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var pet = await response.Content.ReadFromJsonAsync<PetDetailsDto>(JsonOptions);
+        pet.Should().NotBeNull();
+        pet!.Id.Should().Be(_pet.Id.Value);
+        pet.Attachments.Should().ContainSingle(x => x.Id == uploaded!.Id);
+    }
+
+    [Fact]
+    public async Task ShouldGetPetDetailsWithoutAttachments()
+    {
+        // Act
+        var response = await Client.GetAsync($"pets/{_pet.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var pet = await response.Content.ReadFromJsonAsync<PetDetailsDto>(JsonOptions);
+        pet.Should().NotBeNull();
+        pet!.Attachments.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ShouldGetPetImages()
     {
         // Arrange

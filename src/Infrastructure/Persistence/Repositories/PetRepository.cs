@@ -113,6 +113,7 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
             .Include(x => x.Owner)
             .Include(x => x.CategoryLinks)
             .ThenInclude(x => x.PetCategory)
+            .Include(x => x.Attachments)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         return entity ?? Option<Pet>.None;
     }

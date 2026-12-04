@@ -22,7 +22,7 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
         builder.HasIndex(x => x.PetId);
 
         builder.HasOne(x => x.Pet)
-            .WithMany()
+            .WithMany(x => x.Attachments)
             .HasForeignKey(x => x.PetId)
             .OnDelete(DeleteBehavior.Cascade);
 
