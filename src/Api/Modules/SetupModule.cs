@@ -8,7 +8,11 @@ public static class SetupModule
     public static void SetupServices(this IServiceCollection services)
     {
         services
-            .AddControllers(options => options.Filters.Add<ValidationExceptionFilter>())
+            .AddControllers(options =>
+            {
+                options.Filters.Add<ValidationExceptionFilter>();
+                options.Filters.Add<GuidValidationFilter>();
+            })
             .AddJsonOptions(options =>
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddCors();
