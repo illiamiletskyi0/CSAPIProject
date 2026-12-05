@@ -1,8 +1,6 @@
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
-using Application.Common.Interfaces.Services;
 using Infrastructure.Persistence.Repositories;
-using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +55,5 @@ public static class ConfigurePersistenceServices
             provider.GetRequiredService<AttachmentRepository>());
         services.AddScoped<IAttachmentQueries>(provider =>
             provider.GetRequiredService<AttachmentRepository>());
-        services.AddScoped<IPetTitleGenerator, PetTitleGenerator>();
     }
 }

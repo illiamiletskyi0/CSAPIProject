@@ -1,6 +1,5 @@
 using Application.Common.Interfaces.Notifications;
 using Application.Common.Interfaces.Repositories;
-using Application.Common.Interfaces.Services;
 using Application.Notifications;
 using Application.Pets.Exceptions;
 using Domain.Owners;
@@ -29,7 +28,6 @@ public class CreatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
     IPetCategoryRepository categoryRepository,
-    IPetTitleGenerator titleGenerator,
     INotificationQueue notificationQueue)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
@@ -64,7 +62,7 @@ public class CreatePetCommandHandler(
         CancellationToken cancellationToken)
     {
         var title = string.IsNullOrWhiteSpace(request.Title)
-            ? await titleGenerator.Next(cancellationToken)
+            ? GenerateTitle()
             : request.Title.Trim();
 
         var existingByTitle = await petRepository.GetByTitle(title, cancellationToken);
@@ -129,6 +127,14 @@ public class CreatePetCommandHandler(
                 createdPet.CreatedAt));
 
         return createdPet;
+    }
+
+    private static string GenerateTitle()
+    {
+        var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd-HH-mm-ss-fff");
+        var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+
+        return $"PET-{timestamp}-{suffix}";
     }
 
     private async Task<(
