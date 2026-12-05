@@ -1,0 +1,308 @@
+# Vet Clinic API
+
+REST API for a single veterinary clinic, built with ASP.NET Core 10, Clean
+Architecture, MediatR, FluentValidation, LanguageExt and PostgreSQL.
+
+The API manages pets, their owners, pet categories (groups), category links,
+medical attributes and pet images. Pet images are stored in Backblaze B2. A
+notification is sent by email after a pet is created.
+
+## Theme and role mapping
+
+| PDF role | Domain entity | Table | Notes |
+| --- | --- | --- | --- |
+| Main entity | `Pet` | `pets` | Unique `Title`, description, timestamps, owned attributes |
+| Group entity | `PetCategory` | `pet_categories` | Unique name, creation timestamp |
+| Link entity | `PetCategoryLink` | `pet_category_links` | Composite primary key `(pet_id, pet_category_id)`, no surrogate key |
+| Attachment | `Attachment` | `attachments` | Belongs to one pet, original name and storage path |
+| Attributes value object | `PetAttributes` | `pets.attributes` (`jsonb`) | Nullable `Breed`, `WeightKg`, `Allergies` |
+| Extra entity | `Owner` | `owners` | Pet owner; a pet belongs to one owner |
+
+A pet has many categories through `PetCategoryLink` and many attachments.
+Deleting a pet cascades to its links and attachments. Deleting a category that
+is still assigned to a pet is rejected.
+
+## Technology stack
+
+- .NET 10 / ASP.NET Core controllers
+- MediatR commands, queries and validation pipeline
+- FluentValidation
+- LanguageExt `Option<T>` and `Either<L, R>`
+- EF Core with Npgsql, code-first migrations, snake_case naming
+- PostgreSQL
+- Swagger UI in Development
+- Backblaze B2 through the AWS S3-compatible API
+- Gmail SMTP through MailKit
+- xUnit, `WebApplicationFactory`, Testcontainers for PostgreSQL, FluentAssertions
+
+## Project layout
+
+```text
+src/
+  Domain/            entities, strongly-typed ids, PetAttributes value object
+  Application/       commands, handlers, validators, queries, interfaces, errors
+  Infrastructure/    EF Core, repositories, Backblaze storage, SMTP notifications
+  Api/               controllers, DTOs, filters, error mapping, composition root
+tests/
+  Api.Tests.Integration/   HTTP integration tests
+  Tests.Common/            WebApplicationFactory, base test, test doubles
+  Tests.Data/              test data factories
+```
+
+Each layer exposes its own DI extension. `Program.cs` calls
+`AddApplicationServices()` and `AddInfrastructureServices(configuration)`.
+
+## Run locally
+
+### Option A: Docker Compose (recommended)
+
+Requirements: Docker with Compose.
+
+```bash
+cp .env.example .env
+# Fill in Backblaze and SMTP values in .env.
+docker compose up --build
+```
+
+- API: <http://localhost:5080>
+- Swagger UI: <http://localhost:5080/swagger>
+- PostgreSQL: `localhost:5433`
+
+The API applies EF Core migrations automatically on startup. The database is
+stored in the Compose `postgres_data` volume (named `vet-clinic_postgres_data`
+by default). Change host ports with `API_PORT` and `POSTGRES_PORT` in `.env`.
+
+To stop the stack:
+
+```bash
+docker compose down
+```
+
+To remove the database volume as well:
+
+```bash
+docker compose down -v
+```
+
+### Option B: run the API with the .NET SDK
+
+Requirements: .NET 10 SDK and a reachable PostgreSQL instance.
+
+Configure secrets with user-secrets (never commit them):
+
+```bash
+cd src/Api
+
+dotnet user-secrets set "Backblaze:Endpoint" "https://s3.us-east-005.backblazeb2.com"
+dotnet user-secrets set "Backblaze:Region" "us-east-005"
+dotnet user-secrets set "Backblaze:BucketName" "vet-clinic"
+dotnet user-secrets set "Backblaze:KeyId" "<key-id>"
+dotnet user-secrets set "Backblaze:ApplicationKey" "<application-key>"
+dotnet user-secrets set "Backblaze:ForcePathStyle" "true"
+
+dotnet user-secrets set "Smtp:Host" "smtp.gmail.com"
+dotnet user-secrets set "Smtp:Port" "587"
+dotnet user-secrets set "Smtp:Username" "<gmail-address>"
+dotnet user-secrets set "Smtp:Password" "<gmail-app-password>"
+dotnet user-secrets set "Smtp:FromAddress" "<gmail-address>"
+dotnet user-secrets set "Smtp:FromName" "Vet Clinic"
+dotnet user-secrets set "Smtp:UseStartTls" "true"
+```
+
+Then run:
+
+```bash
+cd ../..
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 \
+  dotnet run --project src/Api
+```
+
+If PostgreSQL is not already running, start only the database container:
+
+```bash
+docker compose up -d postgres
+```
+
+and point `ConnectionStrings:DefaultConnection` at `localhost:5433` (or use the
+full Docker Compose stack above).
+
+## Configuration
+
+Settings are bound to strongly-typed classes:
+
+| Section | Class | Purpose |
+| --- | --- | --- |
+| `Backblaze` | `BackblazeOptions` | S3-compatible Backblaze B2 storage |
+| `Smtp` | `SmtpOptions` | Gmail SMTP notification delivery |
+| `Attachments` | `AttachmentOptions` | Upload size and allowed image types |
+| `Cors` | `CorsSettings` | Browser origins allowed to call the API |
+
+Default values live in `src/Api/appsettings.json`. Real credentials belong in
+user-secrets or in `.env` for Docker Compose. `.env` is ignored by Git.
+
+The connection string is read from `ConnectionStrings:DefaultConnection`.
+
+### Gmail
+
+Use a Gmail App Password for `Smtp:Password`, not the Google account password.
+Gmail requires STARTTLS on port 587. If an owner has no email address, the
+pet-created notification is skipped and a log entry is written.
+
+### Backblaze B2
+
+Create a private bucket with S3-compatible access, then set:
+
+- `Backblaze:Endpoint` - for example `https://s3.us-east-005.backblazeb2.com`
+- `Backblaze:Region` - for example `us-east-005`
+- `Backblaze:BucketName`
+- `Backblaze:KeyId`
+- `Backblaze:ApplicationKey`
+- `Backblaze:ForcePathStyle` - `true` for Backblaze
+
+## API
+
+All routes are relative to the API base URL. GUID route values equal to
+`Guid.Empty` return `400` with a `ValidationProblemDetails` body.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `POST` | `/pet-categories` | Create a category |
+| `GET` | `/pet-categories` | List categories with optional search |
+| `GET` | `/pet-categories/{id}` | Category details, including its pets |
+| `PUT` | `/pet-categories/{id}` | Rename a category |
+| `DELETE` | `/pet-categories/{id}` | Delete an unused category |
+| `POST` | `/owners` | Create an owner |
+| `GET` | `/owners` | List/search owners |
+| `GET` | `/owners/{id}` | Owner details, including pets |
+| `PUT` | `/owners/{id}` | Update an owner |
+| `DELETE` | `/owners/{id}` | Delete an owner without pets |
+| `POST` | `/pets` | Create a pet with category ids and optional attributes |
+| `GET` | `/pets` | List pets, including assigned categories |
+| `POST` | `/pets/filter` | Filter pets by text, species, age, vaccination and dates |
+| `GET` | `/pets/{id}` | Pet details, including categories and attachments |
+| `PUT` | `/pets/{id}` | Update a pet and re-sync category links |
+| `DELETE` | `/pets/{id}` | Delete a pet; links and attachments cascade |
+| `POST` | `/pets/{id}/images` | Upload a JPEG, PNG or WebP image |
+| `GET` | `/pets/{id}/images` | List a pet's images |
+| `GET` | `/images/{id}` | Download an image |
+| `DELETE` | `/images/{id}` | Delete an image |
+
+### Status codes
+
+| Situation | Status |
+| --- | --- |
+| Successful read/update | `200 OK` |
+| Successful create | `201 Created` |
+| Successful delete | `204 No Content` |
+| Validation failure | `400 Bad Request` (`ValidationProblemDetails`) |
+| Missing pet, owner, category or image | `404 Not Found` |
+| Duplicate name/title/microchip or category in use | `409 Conflict` |
+| Unexpected infrastructure failure | `500 Internal Server Error` |
+
+Uniqueness is checked in the command handlers. Pet title uniqueness is also
+enforced by a database unique index. The pet update command runs inside a
+database transaction.
+
+### Pet title
+
+The pet title is always present, unique and 3-255 characters long. When a client
+omits `title` on `POST /pets`, the API generates one in the form:
+
+```text
+PET-{UTC timestamp}-{4 random characters}
+```
+
+A client may supply `title` explicitly. On `PUT /pets/{id}`, `title` is optional:
+if omitted, the current title is kept; if supplied, it must be valid and unique.
+
+### Images
+
+Uploads are multipart/form-data with the field name `file`. Allowed content:
+
+- JPEG (`image/jpeg`, `.jpg`, `.jpeg`)
+- PNG (`image/png`, `.png`)
+- WebP (`image/webp`, `.webp`)
+- Maximum size: 10 MiB
+
+The storage path is `{petId}/{attachmentId}{extension}`. The attachment row is
+created first; if the storage upload fails, the row is removed on a best-effort
+basis. Backblaze B2 is used in normal runs; integration tests replace it with an
+in-memory store.
+
+### Notifications
+
+After a pet is created, the handler enqueues a pet-created notification. A
+background service consumes the queue and sends the email through Gmail SMTP.
+Delivery is best-effort: a failed email does not roll back the pet. In
+integration tests the real SMTP service is replaced with an in-memory test
+double.
+
+## Tests
+
+Requirements: .NET 10 SDK and Docker. No local PostgreSQL instance is needed.
+
+```bash
+dotnet test Lab1.sln
+```
+
+If Docker is exposed through a non-default socket:
+
+```bash
+DOCKER_HOST=unix:///var/run/docker.sock dotnet test Lab1.sln
+```
+
+The integration suite:
+
+- starts PostgreSQL with Testcontainers;
+- applies the real EF Core migrations;
+- replaces the notification service and file storage with test doubles;
+- covers all required PDF scenarios: category CRUD, owner CRUD, pet CRUD,
+  category-link synchronization, attributes persistence, cascade delete,
+  image upload/download/delete, notification, validation and CORS.
+
+The suite currently contains 95 integration tests.
+
+Useful checks:
+
+```bash
+dotnet ef migrations has-pending-model-changes \
+  --project src/Infrastructure \
+  --startup-project src/Api
+```
+
+## Postman
+
+Import `postman/VetClinic.postman_collection.json` into Postman.
+
+1. Set the collection variable `baseUrl` to the running API, for example
+   `http://localhost:5080`.
+2. For the image upload request, select `postman/sample.png` if Postman does not
+   resolve the bundled path automatically.
+3. Requests are grouped by resource: Pet Categories, Owners, Pets and Images.
+   Each folder contains create, read, update and delete requests; delete
+   requests are last in their folder.
+
+The collection stores created ids in collection variables. If you run the whole
+collection from top to bottom, run the delete requests manually at the end, or
+run folders individually, because deleting a category or owner in an earlier
+folder removes data needed by later requests.
+
+## Migrations
+
+Migrations are committed under `src/Infrastructure/Migrations` and are applied
+automatically when the API starts.
+
+To add a migration:
+
+```bash
+dotnet ef migrations add <Name> \
+  --project src/Infrastructure \
+  --startup-project src/Api
+```
+
+## Repository rules
+
+- No real secrets are committed.
+- `appsettings.json` contains placeholders only.
+- Docker Compose reads secrets from `.env`, which is ignored by Git.
+- The integration tests never call Gmail or Backblaze.
