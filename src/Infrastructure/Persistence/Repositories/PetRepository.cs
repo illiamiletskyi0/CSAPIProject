@@ -121,6 +121,7 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         try
         {
             await context.SaveChangesAsync(cancellationToken);
+            await LoadOwnerAsync(pet, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch
@@ -129,7 +130,6 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
             throw;
         }
 
-        await LoadOwnerAsync(pet, cancellationToken);
         return pet;
     }
 

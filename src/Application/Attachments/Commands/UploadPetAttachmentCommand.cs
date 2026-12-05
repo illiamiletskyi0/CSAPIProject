@@ -68,21 +68,6 @@ public class UploadPetAttachmentCommandHandler(
         var attachmentId = AttachmentId.New();
         var storagePath = $"{request.PetId.Value}/{attachmentId.Value}{extension}";
 
-        try
-        {
-            await fileStorage.SaveAsync(
-                storagePath,
-                request.FileStream,
-                contentType,
-                cancellationToken);
-        }
-        catch (Exception exception)
-        {
-            return new AttachmentStorageException(
-                $"Failed to store attachment {attachmentId}.",
-                exception);
-        }
-
         Attachment attachment;
 
         try
@@ -97,19 +82,35 @@ public class UploadPetAttachmentCommandHandler(
         }
         catch (Exception exception)
         {
-            await DeleteFileSafeAsync(storagePath, cancellationToken);
             return new AttachmentInvalidFileException(exception.Message);
         }
 
         try
         {
-            return await attachmentRepository.Add(attachment, cancellationToken);
+            await attachmentRepository.Add(attachment, cancellationToken);
         }
         catch (Exception exception)
         {
-            await DeleteFileSafeAsync(storagePath, cancellationToken);
             return new AttachmentUnhandledException(attachment.Id, exception);
         }
+
+        try
+        {
+            await fileStorage.SaveAsync(
+                storagePath,
+                request.FileStream,
+                contentType,
+                cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await DeleteRecordSafeAsync(attachment, cancellationToken);
+            return new AttachmentStorageException(
+                $"Failed to store attachment {attachmentId}.",
+                exception);
+        }
+
+        return attachment;
     }
 
     private AttachmentInvalidFileException? ValidateFile(
@@ -162,15 +163,17 @@ public class UploadPetAttachmentCommandHandler(
         return null;
     }
 
-    private async Task DeleteFileSafeAsync(string storagePath, CancellationToken cancellationToken)
+    private async Task DeleteRecordSafeAsync(
+        Attachment attachment,
+        CancellationToken cancellationToken)
     {
         try
         {
-            await fileStorage.DeleteAsync(storagePath, cancellationToken);
+            await attachmentRepository.Delete(attachment, cancellationToken);
         }
         catch
         {
-            // Best-effort cleanup: a failed delete must not hide the original error.
+            // Best-effort cleanup: a failed delete must not hide the storage error.
         }
     }
 }
