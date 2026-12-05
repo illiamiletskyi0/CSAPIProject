@@ -290,4 +290,84 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task ShouldSearchPetCategoriesByName()
+    {
+        // Act
+        var response = await Client.GetAsync($"{_categoriesRoute}?name=vacc");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content
+            .ReadFromJsonAsync<List<PetCategoryDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Name.ToLower().Should().Contain("vacc");
+    }
+
+    [Fact]
+    public async Task ShouldFilterPetCategoriesByCreatedAtRange()
+    {
+        // Arrange
+        await Context.PetCategories.AddAsync(_secondTestCategory);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var fromValue = DateTime.UtcNow.AddDays(-1);
+        var toValue = DateTime.UtcNow.AddDays(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_categoriesRoute}?createdAtFrom={from}&createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content
+            .ReadFromJsonAsync<List<PetCategoryDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().HaveCount(2);
+        responseDtos.Should().OnlyContain(x =>
+            x.CreatedAt >= fromValue && x.CreatedAt <= toValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterPetCategoriesByCreatedAtFrom()
+    {
+        // Arrange
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_categoriesRoute}?createdAtFrom={from}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content
+            .ReadFromJsonAsync<List<PetCategoryDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterPetCategoriesByCreatedAtTo()
+    {
+        // Arrange
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_categoriesRoute}?createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content
+            .ReadFromJsonAsync<List<PetCategoryDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().BeEmpty();
+    }
 }

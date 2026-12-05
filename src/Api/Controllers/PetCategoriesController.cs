@@ -16,9 +16,15 @@ public class PetCategoriesController(
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PetCategoryDto>>> GetCategories(
+        [FromQuery] SearchPetCategoryDto request,
         CancellationToken cancellationToken)
     {
-        var categories = await categoryQueries.GetAll(cancellationToken);
+        var categories = await categoryQueries.GetAll(
+            request.Name,
+            request.CreatedAtFrom,
+            request.CreatedAtTo,
+            cancellationToken);
+
         return categories.Select(PetCategoryDto.FromDomainModel).ToList();
     }
 

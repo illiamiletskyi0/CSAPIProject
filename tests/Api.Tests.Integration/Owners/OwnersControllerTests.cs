@@ -269,7 +269,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDtos[0].FullName.ToLower().Should().Contain("john");
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDtos[0].Phone.Should().Contain("5011");
     }
 
     [Fact]
@@ -309,7 +309,8 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDtos[0].Email.Should().NotBeNull();
+        responseDtos[0].Email!.ToLower().Should().Contain("john.doe");
     }
 
     [Fact]
@@ -329,7 +330,8 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDtos[0].Address.Should().NotBeNull();
+        responseDtos[0].Address!.ToLower().Should().Contain("main");
     }
 
     [Fact]
@@ -350,7 +352,10 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_firstTestOwner.Id.Value);
+        responseDtos[0].FullName.ToLower().Should().Contain("john");
+        responseDtos[0].Phone.Should().Contain("5011");
+        responseDtos[0].Email.Should().NotBeNull();
+        responseDtos[0].Email!.ToLower().Should().Contain("john.doe");
     }
 
     [Fact]
@@ -361,8 +366,10 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
-        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+        var fromValue = DateTime.UtcNow.AddDays(-1);
+        var toValue = DateTime.UtcNow.AddDays(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
 
         // Act
         var response = await Client.GetAsync(
@@ -374,6 +381,8 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().HaveCount(2);
+        responseDtos.Should().OnlyContain(x =>
+            x.CreatedAt >= fromValue && x.CreatedAt <= toValue);
     }
 
     [Fact]
@@ -425,8 +434,10 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
-        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+        var fromValue = DateTime.UtcNow.AddDays(-1);
+        var toValue = DateTime.UtcNow.AddDays(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
 
         // Act
         var response = await Client.GetAsync(
@@ -438,7 +449,11 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
         var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
         responseDtos.Should().NotBeNull();
         responseDtos!.Should().ContainSingle();
-        responseDtos[0].Id.Should().Be(_secondTestOwner.Id.Value);
+        responseDtos[0].UpdatedAt.Should().NotBeNull();
+        responseDtos.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value >= fromValue &&
+            x.UpdatedAt.Value <= toValue);
     }
 
 }

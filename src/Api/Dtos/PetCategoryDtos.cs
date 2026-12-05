@@ -26,6 +26,11 @@ public record PetCategoryDetailsDto(
             details.Pets.Select(PetSummaryDto.FromDomainModel).ToList());
 }
 
+public record SearchPetCategoryDto(
+    string? Name = null,
+    DateTime? CreatedAtFrom = null,
+    DateTime? CreatedAtTo = null);
+
 public record CreatePetCategoryDto(string Name);
 
 public record UpdatePetCategoryDto(string Name);
