@@ -1,4 +1,4 @@
-namespace Application.Common.Settings;
+namespace Infrastructure.Storage;
 
 public class BackblazeOptions
 {

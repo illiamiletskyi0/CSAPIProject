@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Notifications;
 using Application.Common.Interfaces.Storage;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
@@ -24,6 +25,7 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
     }
 
     private readonly InMemoryFileStorage _fileStorage = new();
+    private readonly InMemoryNotificationService _notificationService = new();
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("test-pets-db")
         .WithUsername("postgres")
@@ -31,6 +33,7 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
         .Build();
 
     public InMemoryFileStorage FileStorage => _fileStorage;
+    public InMemoryNotificationService NotificationService => _notificationService;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -47,6 +50,9 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
 
                 services.RemoveAll<IFileStorage>();
                 services.AddSingleton<IFileStorage>(_fileStorage);
+
+                services.RemoveAll<INotificationService>();
+                services.AddSingleton<INotificationService>(_notificationService);
 
                 services
                     .AddAuthentication(defaultScheme: TestAuthHandler.SchemeName)

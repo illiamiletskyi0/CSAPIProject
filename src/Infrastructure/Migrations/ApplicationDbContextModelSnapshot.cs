@@ -232,7 +232,7 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Attachments.Attachment", b =>
                 {
                     b.HasOne("Domain.Pets.Pet", "Pet")
-                        .WithMany()
+                        .WithMany("Attachments")
                         .HasForeignKey("PetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
@@ -305,6 +305,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("CategoryLinks");
                 });
 #pragma warning restore 612, 618

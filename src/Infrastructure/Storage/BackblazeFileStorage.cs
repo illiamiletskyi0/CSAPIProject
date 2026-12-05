@@ -3,7 +3,6 @@ using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Application.Common.Interfaces.Storage;
-using Application.Common.Settings;
 using LanguageExt;
 using Microsoft.Extensions.Options;
 

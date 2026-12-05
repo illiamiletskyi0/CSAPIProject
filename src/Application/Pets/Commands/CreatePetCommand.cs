@@ -1,5 +1,7 @@
+using Application.Common.Interfaces.Notifications;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
+using Application.Notifications;
 using Application.Pets.Exceptions;
 using Domain.Owners;
 using Domain.PetCategories;
@@ -27,7 +29,8 @@ public class CreatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
     IPetCategoryRepository categoryRepository,
-    IPetTitleGenerator titleGenerator)
+    IPetTitleGenerator titleGenerator,
+    INotificationQueue notificationQueue)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
@@ -90,6 +93,8 @@ public class CreatePetCommandHandler(
         IReadOnlyList<PetCategory> categories,
         CancellationToken cancellationToken)
     {
+        Pet createdPet;
+
         try
         {
             var pet = Pet.New(
@@ -106,12 +111,24 @@ public class CreatePetCommandHandler(
 
             pet.SyncCategories(categories);
 
-            return await petRepository.Add(pet, cancellationToken);
+            createdPet = await petRepository.Add(pet, cancellationToken);
         }
         catch (Exception exception)
         {
             return new PetUnhandledException(PetId.Empty(), exception);
         }
+
+        notificationQueue.TryEnqueue(
+            new PetCreatedNotification(
+                createdPet.Id.Value,
+                createdPet.OwnerId.Value,
+                createdPet.Owner?.Email,
+                createdPet.Owner?.FullName,
+                createdPet.Title,
+                createdPet.Name,
+                createdPet.CreatedAt));
+
+        return createdPet;
     }
 
     private async Task<(
