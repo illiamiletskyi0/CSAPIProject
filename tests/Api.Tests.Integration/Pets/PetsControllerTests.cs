@@ -646,6 +646,9 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Context.Pets.AsNoTracking().AnyAsync(x => x.Id == _secondTestPet.Id)).Should().BeFalse();
+        (await Context.Set<PetCategoryLink>().AsNoTracking()
+                .AnyAsync(x => x.PetId == _secondTestPet.Id))
+            .Should().BeFalse();
     }
 
     [Fact]

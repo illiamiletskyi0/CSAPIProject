@@ -11,8 +11,9 @@ public class UpdatePetCommandValidator : AbstractValidator<UpdatePetCommand>
         RuleFor(x => x.CategoryIds).NotEmpty();
         RuleForEach(x => x.CategoryIds).NotEmpty();
         RuleFor(x => x.Title)
+            .NotEmpty()
             .Length(3, 255)
-            .When(x => !string.IsNullOrWhiteSpace(x.Title));
+            .When(x => x.Title is not null);
         RuleFor(x => x.MicrochipId).NotEmpty().Length(3, 255);
         RuleFor(x => x.Description).NotEmpty().Length(3, 500);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);

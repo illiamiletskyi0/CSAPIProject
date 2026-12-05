@@ -52,6 +52,33 @@ public class GuidValidationTests : BaseIntegrationTest
         problem.Errors.Keys.Should().Contain("AgeYears");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("ab")]
+    public async Task ShouldRejectTitleThatIsPresentButInvalid(string title)
+    {
+        var request = new CreatePetDto(
+            Guid.NewGuid(),
+            "123456789",
+            "Friendly and playful dog",
+            "Fluffy",
+            Species.Dog,
+            1,
+            true,
+            CategoryIds: [Guid.NewGuid()],
+            Title: title);
+
+        var response = await Client.PostAsJsonAsync("pets", request, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().ContainKey("Title");
+    }
+
     [Fact]
     public async Task ShouldRejectEmptyOwnerId()
     {
