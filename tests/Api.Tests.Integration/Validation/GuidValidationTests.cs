@@ -1,5 +1,9 @@
 using System.Net;
+using System.Net.Http.Json;
+using Api.Dtos;
+using Domain.Pets;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc;
 using Tests.Common;
 using Xunit;
 
@@ -17,6 +21,35 @@ public class GuidValidationTests : BaseIntegrationTest
         var response = await Client.GetAsync($"pets/{Guid.Empty}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().ContainKey("id");
+    }
+
+    [Fact]
+    public async Task ShouldReturnValidationProblemDetailsForInvalidRequest()
+    {
+        var request = new CreatePetDto(
+            Guid.NewGuid(),
+            "123456789",
+            "Friendly and playful dog",
+            "Fluffy",
+            Species.Dog,
+            0,
+            true,
+            CategoryIds: [Guid.NewGuid()]);
+
+        var response = await Client.PostAsJsonAsync("pets", request, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().NotBeEmpty();
+        problem.Errors.Keys.Should().Contain("AgeYears");
     }
 
     [Fact]
