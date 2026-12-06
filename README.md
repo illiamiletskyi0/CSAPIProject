@@ -180,11 +180,14 @@ Configure a Clerk JWT template that emits a `role` claim. Supported values:
 - `Veterinarian`
 - `Receptionist`
 - `Staff` (generic staff access)
-- `Client`
 
 The `Staff` policy accepts `Admin`, `Veterinarian`, `Receptionist` and `Staff`.
 The `Admin` policy accepts only `Admin`. Management endpoints require the
 `Staff` policy; category writes require `Admin`.
+
+There is no separate owner role. Any authenticated user without a staff role is
+treated as a pet owner and can use the owner endpoints. Staff roles must be
+assigned explicitly in Clerk public metadata.
 
 For Docker Compose, set `CLERK_AUTHORITY` and `CLERK_AUDIENCE` in `.env`.
 
@@ -213,11 +216,15 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `GET` | `/pet-categories/{id}` | Category details, including its pets |
 | `PUT` | `/pet-categories/{id}` | Rename a category |
 | `DELETE` | `/pet-categories/{id}` | Delete an unused category |
-| `POST` | `/owners` | Create an owner |
-| `GET` | `/owners` | List/search owners |
-| `GET` | `/owners/{id}` | Owner details, including pets |
-| `PUT` | `/owners/{id}` | Update an owner |
-| `DELETE` | `/owners/{id}` | Delete an owner without pets |
+| `POST` | `/owners` | Create an owner (staff) |
+| `GET` | `/owners` | List/search owners (staff) |
+| `GET` | `/owners/me` | Current user's owner profile |
+| `POST` | `/owners/me` | Create or claim the current user's owner profile |
+| `PUT` | `/owners/me` | Update the current user's owner profile |
+| `POST` | `/owners/me/claim` | Claim an existing owner by verified email |
+| `GET` | `/owners/{id}` | Owner details, including pets (staff) |
+| `PUT` | `/owners/{id}` | Update an owner (staff) |
+| `DELETE` | `/owners/{id}` | Delete an owner without pets (staff) |
 | `POST` | `/pets` | Create a pet with category ids and optional attributes |
 | `GET` | `/pets` | List pets, including assigned categories |
 | `POST` | `/pets/filter` | Filter pets by text, species, age, vaccination and dates |
@@ -244,6 +251,18 @@ GUID route values equal to `Guid.Empty` return `400` with a
 Uniqueness is checked in the command handlers. Pet title uniqueness is also
 enforced by a database unique index. The pet update command runs inside a
 database transaction.
+
+### Owner access
+
+`Owner` has an optional `ExternalUserId` that stores the Clerk `sub`. A
+staff-created owner starts unlinked. An authenticated non-staff user can:
+
+- create their own owner profile with `POST /owners/me`;
+- claim an existing staff-created owner with `POST /owners/me/claim` when the
+  Clerk email matches the owner email.
+
+A pet owner can access only the owner linked to their `ExternalUserId` and that
+owner's pets and images. Staff can access all owners and pets.
 
 ### Pet title
 
@@ -303,7 +322,7 @@ The integration suite:
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks.
 
-The suite currently contains 98 integration tests.
+The suite currently contains 116 integration tests.
 
 Useful checks:
 
@@ -322,7 +341,7 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
 2. Fill the Clerk Setup variables:
    - `clerkSecretKey` - Clerk Secret Key;
    - `clerkEmail` - email of the Clerk user to test;
-   - `clerkRole` - `Admin`, `Veterinarian`, `Receptionist`, `Staff` or `Client`;
+   - `clerkRole` - `Admin`, `Veterinarian`, `Receptionist` or `Staff`;
    - `clerkTemplateName` - name of the Clerk JWT template, default
      `vet-clinic`.
 3. Run the **Clerk Setup** folder in order:
