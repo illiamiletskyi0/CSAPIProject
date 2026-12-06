@@ -18,6 +18,7 @@ notification is sent by email after a pet is created.
 | Attributes value object | `PetAttributes` | `pets.attributes` (`jsonb`) | Nullable `Breed`, `WeightKg`, `Allergies` |
 | Extra entity | `Owner` | `owners` | Pet owner; a pet belongs to one owner |
 | Extra entity | `Veterinarian` | `veterinarians` | Clinic veterinarian; optional Clerk link |
+| Extra entity | `Appointment` | `appointments` | Pet visit scheduled with a veterinarian |
 
 A pet has many categories through `PetCategoryLink` and many attachments.
 Deleting a pet cascades to its links and attachments. Deleting a category that
@@ -191,14 +192,16 @@ Authorization policies:
 | `StaffRead` | `Admin`, `Manager`, `Veterinarian`, `Receptionist` | Read owners and veterinarians |
 | `OwnerManagement` | `Admin`, `Manager`, `Receptionist` | Create/update/delete owners |
 | `VeterinarianManagement` | `Admin`, `Manager` | Create/update/delete veterinarians |
+| `AppointmentManagement` | `Admin`, `Manager`, `Receptionist` | Create/update/delete appointments |
+| `AppointmentStatusManagement` | `Admin`, `Manager`, `Receptionist`, `Veterinarian` | Change appointment status |
 | `Veterinarian` | `Veterinarian` | Veterinarian self-service |
 
 Role behavior:
 
 - `Admin` — full access;
-- `Manager` — manages Owners and Veterinarians;
-- `Receptionist` — manages Owners, only views Veterinarians;
-- `Veterinarian` — only views Owners and other Veterinarians, manages own profile.
+- `Manager` — manages Owners, Veterinarians and Appointments;
+- `Receptionist` — manages Owners and Appointments, only views Veterinarians;
+- `Veterinarian` — views Owners/Veterinarians, manages own profile, views own appointments and can complete/no-show them.
 
 There is no separate owner role. Any authenticated user without a staff role is
 treated as a pet owner and can use the owner endpoints. Staff roles must be
@@ -249,6 +252,12 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `GET` | `/owners/{id}` | Owner details, including pets (clinic staff) |
 | `PUT` | `/owners/{id}` | Update an owner (admin/manager/receptionist) |
 | `DELETE` | `/owners/{id}` | Delete an owner without pets (admin/manager/receptionist) |
+| `POST` | `/appointments` | Create an appointment (admin/manager/receptionist) |
+| `GET` | `/appointments` | Light appointment list, scoped by role |
+| `GET` | `/appointments/{id}` | Full appointment details, scoped by role |
+| `PUT` | `/appointments/{id}` | Update a scheduled appointment (admin/manager/receptionist) |
+| `PATCH` | `/appointments/{id}/status` | Change appointment status |
+| `DELETE` | `/appointments/{id}` | Delete an appointment (admin/manager/receptionist) |
 | `POST` | `/pets` | Create a pet with category ids and optional attributes |
 | `GET` | `/pets` | List pets, including assigned categories |
 | `POST` | `/pets/filter` | Filter pets by text, species, age, vaccination and dates |
@@ -295,6 +304,21 @@ is controlled by the policies above.
 create and manage veterinarian records. Other clinic staff can view
 veterinarians. A user with the `Veterinarian` Clerk role can use the
 `/veterinarians/me` endpoints to create, claim or update their own profile.
+
+### Appointments
+
+Appointments belong to a pet and a veterinarian. Statuses are `Scheduled`,
+`Completed`, `Cancelled` and `NoShow`.
+
+`Admin`, `Manager` and `Receptionist` can create and manage appointments.
+A veterinarian sees only their own appointments and can set `Completed` or
+`NoShow`. A pet owner sees only appointments for their own pets.
+
+`GET /appointments` does not join pet or veterinarian tables and returns all
+appointment fields, including `Reason`, `Notes`, `CreatedAt` and `UpdatedAt`.
+`GET /appointments/{id}` joins `pets` and `veterinarians` and returns their
+scalar fields as nested `AppointmentPetDto` and `AppointmentVeterinarianDto`
+objects. It does not join owners, categories or attachments.
 
 ### Pet title
 
@@ -354,7 +378,7 @@ The integration suite:
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks.
 
-The suite currently contains 138 integration tests.
+The suite currently contains 158 integration tests.
 
 Useful checks:
 
