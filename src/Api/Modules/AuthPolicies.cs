@@ -7,5 +7,7 @@ public static class AuthPolicies
     public const string StaffRead = "StaffRead";
     public const string OwnerManagement = "OwnerManagement";
     public const string VeterinarianManagement = "VeterinarianManagement";
+    public const string AppointmentManagement = "AppointmentManagement";
+    public const string AppointmentStatusManagement = "AppointmentStatusManagement";
     public const string Veterinarian = "Veterinarian";
 }

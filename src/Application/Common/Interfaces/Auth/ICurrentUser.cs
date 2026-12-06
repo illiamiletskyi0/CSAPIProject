@@ -6,4 +6,6 @@ public interface ICurrentUser
     string? Email { get; }
     string? Role { get; }
     bool IsStaff { get; }
+    bool IsManagementStaff { get; }
+    bool IsVeterinarian { get; }
 }

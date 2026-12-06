@@ -19,6 +19,11 @@ public class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
     public bool IsStaff =>
         Role is "Admin" or "Manager" or "Veterinarian" or "Receptionist";
 
+    public bool IsManagementStaff =>
+        Role is "Admin" or "Manager" or "Receptionist";
+
+    public bool IsVeterinarian => Role == "Veterinarian";
+
     private string? Claim(string type) => User?
         .FindAll(type)
         .FirstOrDefault(claim => !string.IsNullOrWhiteSpace(claim.Value))?

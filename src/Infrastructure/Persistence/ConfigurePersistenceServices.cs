@@ -60,5 +60,10 @@ public static class ConfigurePersistenceServices
             provider.GetRequiredService<VeterinarianRepository>());
         services.AddScoped<IVeterinarianQueries>(provider =>
             provider.GetRequiredService<VeterinarianRepository>());
+        services.AddScoped<AppointmentRepository>();
+        services.AddScoped<IAppointmentRepository>(provider =>
+            provider.GetRequiredService<AppointmentRepository>());
+        services.AddScoped<IAppointmentQueries>(provider =>
+            provider.GetRequiredService<AppointmentRepository>());
     }
 }

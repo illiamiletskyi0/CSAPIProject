@@ -59,6 +59,19 @@ public static class AuthModule
                 AuthPolicies.VeterinarianManagement,
                 policy => policy.RequireRole("Admin", "Manager"))
             .AddPolicy(
+                AuthPolicies.AppointmentManagement,
+                policy => policy.RequireRole(
+                    "Admin",
+                    "Manager",
+                    "Receptionist"))
+            .AddPolicy(
+                AuthPolicies.AppointmentStatusManagement,
+                policy => policy.RequireRole(
+                    "Admin",
+                    "Manager",
+                    "Receptionist",
+                    "Veterinarian"))
+            .AddPolicy(
                 AuthPolicies.Veterinarian,
                 policy => policy.RequireRole("Veterinarian"));
 

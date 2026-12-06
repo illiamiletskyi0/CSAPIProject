@@ -1,4 +1,5 @@
 using System.Reflection;
+using Domain.Appointments;
 using Domain.Attachments;
 using Domain.Owners;
 using Domain.PetCategories;
@@ -16,6 +17,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<PetCategory> PetCategories { get; init; }
     public DbSet<Attachment> Attachments { get; init; }
     public DbSet<Veterinarian> Veterinarians { get; init; }
+    public DbSet<Appointment> Appointments { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

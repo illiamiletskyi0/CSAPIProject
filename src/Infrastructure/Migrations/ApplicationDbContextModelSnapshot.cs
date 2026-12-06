@@ -22,6 +22,67 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Appointments.Appointment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("PetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pet_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VeterinarianId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("veterinarian_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_appointments");
+
+                    b.HasIndex("PetId")
+                        .HasDatabaseName("ix_appointments_pet_id");
+
+                    b.HasIndex("ScheduledAt")
+                        .HasDatabaseName("ix_appointments_scheduled_at");
+
+                    b.HasIndex("VeterinarianId")
+                        .HasDatabaseName("ix_appointments_veterinarian_id");
+
+                    b.ToTable("appointments", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Attachments.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -300,6 +361,27 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("ix_veterinarians_phone");
 
                     b.ToTable("veterinarians", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Appointments.Appointment", b =>
+                {
+                    b.HasOne("Domain.Pets.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_pets_pet_id");
+
+                    b.HasOne("Domain.Veterinarians.Veterinarian", "Veterinarian")
+                        .WithMany()
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_veterinarians_veterinarian_id");
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("Veterinarian");
                 });
 
             modelBuilder.Entity("Domain.Attachments.Attachment", b =>
