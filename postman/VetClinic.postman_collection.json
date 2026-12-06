@@ -85,7 +85,7 @@
   "item": [
     {
       "name": "Clerk Setup",
-      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Veterinarian/Receptionist/Client) and clerkTemplateName. The last request verifies that authToken works against the API.",
+      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Veterinarian/Receptionist/Staff) and clerkTemplateName. The last request verifies that authToken works against the API.",
       "item": [
         {
           "name": "Find User by Email",
@@ -763,6 +763,159 @@
               "path": [
                 "owners",
                 "{{ownerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Owner Profile\",\n  \"phone\": \"+380501112233\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from the owner account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.test('Owner was updated', function () {",
+                  "    pm.expect(owner.address).to.include('Updated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Owner Profile Updated\",\n  \"phone\": \"+380501112244\",\n  \"address\": \"Kyiv, Updated Street 2\",\n  \"notes\": \"Updated from the owner account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Claim Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me",
+                "claim"
               ]
             }
           }
