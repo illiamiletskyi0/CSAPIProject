@@ -32,6 +32,11 @@
       "type": "string"
     },
     {
+      "key": "veterinarianId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "petId",
       "value": "",
       "type": "string"
@@ -85,7 +90,7 @@
   "item": [
     {
       "name": "Clerk Setup",
-      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Veterinarian/Receptionist/Staff) and clerkTemplateName. The last request verifies that authToken works against the API.",
+      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Manager/Veterinarian/Receptionist) and clerkTemplateName. The last request verifies that authToken works against the API.",
       "item": [
         {
           "name": "Find User by Email",
@@ -914,6 +919,324 @@
               ],
               "path": [
                 "owners",
+                "me",
+                "claim"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Veterinarians",
+      "item": [
+        {
+          "name": "Create Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const veterinarian = pm.response.json();",
+                  "pm.collectionVariables.set('veterinarianId', veterinarian.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. New Vet\",\n  \"phone\": \"+380501112233\",\n  \"email\": \"new.vet@example.com\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Veterinarian by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Veterinarians",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Updated Vet\",\n  \"phone\": \"+380501112244\",\n  \"email\": \"new.vet@example.com\",\n  \"address\": \"Kyiv, Updated Street\",\n  \"notes\": \"Updated from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('veterinarianId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const veterinarian = pm.response.json();",
+                  "pm.collectionVariables.set('veterinarianId', veterinarian.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Owner Vet\",\n  \"phone\": \"+380501112255\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from the veterinarian account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Owner Vet Updated\",\n  \"phone\": \"+380501112266\",\n  \"address\": \"Kyiv, Updated Street\",\n  \"notes\": \"Updated from the veterinarian account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Claim Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
                 "me",
                 "claim"
               ]
