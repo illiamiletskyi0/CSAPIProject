@@ -2,10 +2,15 @@
   "info": {
     "_postman_id": "7d2d6d3e-6f6c-4a8c-9f4f-5d2a0b1c9e11",
     "name": "Vet Clinic API",
-    "description": "Manual API checks for the veterinary clinic backend. Requests are grouped by resource; each folder contains create, read, update and delete requests. Delete requests are last in their folder. The Images folder expects postman/sample.png as the upload file.",
+    "description": "Manual API checks for the veterinary clinic backend. Set authToken to a Clerk JWT; all requests use Bearer authentication. Requests are grouped by resource; each folder contains create, read, update and delete requests. Delete requests are last in their folder. The Images folder expects postman/sample.png as the upload file.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
     {
       "key": "baseUrl",
       "value": "http://localhost:5080",
@@ -40,9 +45,338 @@
       "key": "attachmentId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "clerkApiBaseUrl",
+      "value": "https://api.clerk.com/v1",
+      "type": "string"
+    },
+    {
+      "key": "clerkSecretKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkTemplateName",
+      "value": "vet-clinic",
+      "type": "string"
+    },
+    {
+      "key": "clerkRole",
+      "value": "Admin",
+      "type": "string"
     }
   ],
   "item": [
+    {
+      "name": "Clerk Setup",
+      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Veterinarian/Receptionist/Client) and clerkTemplateName. The last request verifies that authToken works against the API.",
+      "item": [
+        {
+          "name": "Find User by Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const users = pm.response.json();",
+                  "pm.test('User found by email', function () {",
+                  "    pm.expect(users).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (users.length > 0) {",
+                  "    pm.collectionVariables.set('clerkUserId', users[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/users?email_address={{clerkEmail}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set User Role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const user = pm.response.json();",
+                  "pm.test('Role is stored in public metadata', function () {",
+                  "    pm.expect(user.public_metadata.role).to.eql(pm.collectionVariables.get('clerkRole'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/users/{{clerkUserId}}/metadata",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{clerkUserId}}",
+                "metadata"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"public_metadata\": {\n    \"role\": \"{{clerkRole}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "List Sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sessions = pm.response.json().data;",
+                  "pm.test('Session found', function () {",
+                  "    pm.expect(sessions).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (sessions.length > 0) {",
+                  "    const active = sessions.find(function (session) {",
+                  "        return session.status === 'active';",
+                  "    });",
+                  "    pm.collectionVariables.set('clerkSessionId', (active || sessions[0]).id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions?user_id={{clerkUserId}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Active Sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sessions = pm.response.json().data;",
+                  "pm.test('Active session found', function () {",
+                  "    pm.expect(sessions).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (sessions.length > 0) {",
+                  "    pm.collectionVariables.set('clerkSessionId', sessions[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions?user_id={{clerkUserId}}&status=active",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Token from Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const token = pm.response.json().jwt;",
+                  "pm.test('JWT was generated', function () {",
+                  "    pm.expect(token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('authToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions/{{clerkSessionId}}/tokens/{{clerkTemplateName}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{clerkSessionId}}",
+                "tokens",
+                "{{clerkTemplateName}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expires_in_seconds\": 3600\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify API Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets"
+              ]
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Pet Categories",
       "item": [
@@ -844,5 +1178,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }
