@@ -107,6 +107,9 @@ dotnet user-secrets set "Smtp:Password" "<gmail-app-password>"
 dotnet user-secrets set "Smtp:FromAddress" "<gmail-address>"
 dotnet user-secrets set "Smtp:FromName" "Vet Clinic"
 dotnet user-secrets set "Smtp:UseStartTls" "true"
+
+dotnet user-secrets set "Clerk:Authority" "https://<instance>.clerk.accounts.dev"
+dotnet user-secrets set "Clerk:Audience" ""
 ```
 
 Then run:
@@ -136,6 +139,7 @@ Settings are bound to strongly-typed classes:
 | `Smtp` | `SmtpOptions` | Gmail SMTP notification delivery |
 | `Attachments` | `AttachmentOptions` | Upload size and allowed image types |
 | `Cors` | `CorsSettings` | Browser origins allowed to call the API |
+| `Clerk` | `ClerkSettings` | Clerk OIDC authority and optional audience |
 
 Default values live in `src/Api/appsettings.json`. Real credentials belong in
 user-secrets or in `.env` for Docker Compose. `.env` is ignored by Git.
@@ -159,10 +163,48 @@ Create a private bucket with S3-compatible access, then set:
 - `Backblaze:ApplicationKey`
 - `Backblaze:ForcePathStyle` - `true` for Backblaze
 
+### Clerk
+
+The API validates Clerk session tokens as JWT Bearer tokens.
+
+Set:
+
+- `Clerk:Authority` - your Clerk issuer, for example
+  `https://<instance>.clerk.accounts.dev`
+- `Clerk:Audience` - optional; leave empty if Clerk tokens do not contain an
+  audience.
+
+Configure a Clerk JWT template that emits a `role` claim. Supported values:
+
+- `Admin`
+- `Veterinarian`
+- `Receptionist`
+- `Staff` (generic staff access)
+- `Client`
+
+The `Staff` policy accepts `Admin`, `Veterinarian`, `Receptionist` and `Staff`.
+The `Admin` policy accepts only `Admin`. Management endpoints require the
+`Staff` policy; category writes require `Admin`.
+
+For Docker Compose, set `CLERK_AUTHORITY` and `CLERK_AUDIENCE` in `.env`.
+
+A Clerk **session** is a signed-in browser/device session for a user. It has a
+status such as `active`, `expired`, `ended` or `revoked`. An expired session
+means its lifetime or inactivity timeout has passed; sign in again to create a
+new active session. A session token (JWT) has its own shorter lifetime and is
+generated from an active session.
+
 ## API
 
-All routes are relative to the API base URL. GUID route values equal to
-`Guid.Empty` return `400` with a `ValidationProblemDetails` body.
+All routes are relative to the API base URL. Every controller requires a Clerk
+Bearer token:
+
+```http
+Authorization: Bearer <clerk-session-token>
+```
+
+GUID route values equal to `Guid.Empty` return `400` with a
+`ValidationProblemDetails` body.
 
 | Method | Route | Description |
 | --- | --- | --- |
@@ -242,13 +284,13 @@ double.
 Requirements: .NET 10 SDK and Docker. No local PostgreSQL instance is needed.
 
 ```bash
-dotnet test Lab1.sln
+dotnet test Lab1.slnx
 ```
 
 If Docker is exposed through a non-default socket:
 
 ```bash
-DOCKER_HOST=unix:///var/run/docker.sock dotnet test Lab1.sln
+DOCKER_HOST=unix:///var/run/docker.sock dotnet test Lab1.slnx
 ```
 
 The integration suite:
@@ -258,9 +300,10 @@ The integration suite:
 - replaces the notification service and file storage with test doubles;
 - covers all required PDF scenarios: category CRUD, owner CRUD, pet CRUD,
   category-link synchronization, attributes persistence, cascade delete,
-  image upload/download/delete, notification, validation and CORS.
+  image upload/download/delete, notification, validation, CORS, authentication
+  and role checks.
 
-The suite currently contains 95 integration tests.
+The suite currently contains 98 integration tests.
 
 Useful checks:
 
@@ -276,9 +319,28 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
 
 1. Set the collection variable `baseUrl` to the running API, for example
    `http://localhost:5080`.
-2. For the image upload request, select `postman/sample.png` if Postman does not
+2. Fill the Clerk Setup variables:
+   - `clerkSecretKey` - Clerk Secret Key;
+   - `clerkEmail` - email of the Clerk user to test;
+   - `clerkRole` - `Admin`, `Veterinarian`, `Receptionist`, `Staff` or `Client`;
+   - `clerkTemplateName` - name of the Clerk JWT template, default
+     `vet-clinic`.
+3. Run the **Clerk Setup** folder in order:
+   - Find User by Email;
+   - Set User Role;
+   - List Sessions (all statuses);
+   - List Active Sessions (only `active`);
+   - Create Token from Template;
+   - Verify API Token.
+
+   The token request stores the generated JWT in `authToken`, and the
+   collection sends it as `Authorization: Bearer {{authToken}}`.
+
+   If you already have a token, you can set `authToken` directly and skip the
+   setup folder.
+4. For the image upload request, select `postman/sample.png` if Postman does not
    resolve the bundled path automatically.
-3. Requests are grouped by resource: Pet Categories, Owners, Pets and Images.
+5. Requests are grouped by resource: Pet Categories, Owners, Pets and Images.
    Each folder contains create, read, update and delete requests; delete
    requests are last in their folder.
 
@@ -286,6 +348,9 @@ The collection stores created ids in collection variables. If you run the whole
 collection from top to bottom, run the delete requests manually at the end, or
 run folders individually, because deleting a category or owner in an earlier
 folder removes data needed by later requests.
+
+`clerkSecretKey` is sensitive. Keep it in Postman variables only; do not commit
+it to the repository or put it in `appsettings.json`.
 
 ## Migrations
 
