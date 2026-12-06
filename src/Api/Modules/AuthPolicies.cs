@@ -3,5 +3,9 @@ namespace Api.Modules;
 public static class AuthPolicies
 {
     public const string Admin = "Admin";
-    public const string Staff = "Staff";
+    public const string Manager = "Manager";
+    public const string StaffRead = "StaffRead";
+    public const string OwnerManagement = "OwnerManagement";
+    public const string VeterinarianManagement = "VeterinarianManagement";
+    public const string Veterinarian = "Veterinarian";
 }

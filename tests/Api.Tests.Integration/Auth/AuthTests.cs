@@ -53,10 +53,10 @@ public class AuthTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task ShouldAllowGenericStaffRole()
+    public async Task ShouldAllowManagerRole()
     {
         // Arrange
-        using var factory = Factory.WithTestAuth("Staff");
+        using var factory = Factory.WithTestAuth("Manager");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new
             AuthenticationHeaderValue(TestAuthHandler.SchemeName);

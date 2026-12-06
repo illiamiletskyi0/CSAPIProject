@@ -17,7 +17,7 @@ public class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
         Claim("role") ?? Claim(ClaimTypes.Role);
 
     public bool IsStaff =>
-        Role is "Admin" or "Veterinarian" or "Receptionist" or "Staff";
+        Role is "Admin" or "Manager" or "Veterinarian" or "Receptionist";
 
     private string? Claim(string type) => User?
         .FindAll(type)

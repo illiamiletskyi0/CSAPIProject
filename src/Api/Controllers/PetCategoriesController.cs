@@ -3,6 +3,7 @@ using Api.Modules;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.PetCategories.Commands;
+using Application.PetCategories.Exceptions;
 using Domain.PetCategories;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -42,7 +43,8 @@ public class PetCategoriesController(
 
         return category.Match<ActionResult<PetCategoryDetailsDto>>(
             details => PetCategoryDetailsDto.FromDomainModel(details),
-            () => NotFound());
+            () => new PetCategoryNotFoundException(
+                new PetCategoryId(id)).ToObjectResult());
     }
 
     [Authorize(Policy = AuthPolicies.Admin)]

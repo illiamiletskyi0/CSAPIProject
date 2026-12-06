@@ -4,6 +4,7 @@ using Api.Modules.Errors;
 using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Application.Owners.Commands;
+using Application.Owners.Exceptions;
 using Domain.Owners;
 using LanguageExt;
 using MediatR;
@@ -20,7 +21,7 @@ public class OwnersController(
     IOwnerQueries ownerQueries,
     ICurrentUser currentUser) : ControllerBase
 {
-    [Authorize(Policy = AuthPolicies.Staff)]
+    [Authorize(Policy = AuthPolicies.StaffRead)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<OwnerDto>>> GetOwners(
         [FromQuery] SearchOwnerDto request,
@@ -46,7 +47,7 @@ public class OwnersController(
     {
         if (string.IsNullOrWhiteSpace(currentUser.UserId))
         {
-            return NotFound();
+            return new OwnerProfileNotFoundException().ToObjectResult();
         }
 
         var owner = await ownerQueries.GetByExternalUserId(
@@ -55,7 +56,7 @@ public class OwnersController(
 
         return owner.Match<ActionResult<OwnerDto>>(
             o => OwnerDto.FromDomainModel(o),
-            () => NotFound());
+            () => new OwnerProfileNotFoundException().ToObjectResult());
     }
 
     [HttpPost("me")]
@@ -113,7 +114,7 @@ public class OwnersController(
             e => e.ToObjectResult());
     }
 
-    [Authorize(Policy = AuthPolicies.Staff)]
+    [Authorize(Policy = AuthPolicies.StaffRead)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OwnerDetailsDto>> GetById(
         Guid id,
@@ -123,10 +124,10 @@ public class OwnersController(
 
         return owner.Match<ActionResult<OwnerDetailsDto>>(
             details => OwnerDetailsDto.FromDomainModel(details),
-            () => NotFound());
+            () => new OwnerNotFoundException(new OwnerId(id)).ToObjectResult());
     }
 
-    [Authorize(Policy = AuthPolicies.Staff)]
+    [Authorize(Policy = AuthPolicies.OwnerManagement)]
     [HttpPost]
     public async Task<ActionResult<OwnerDto>> CreateOwner(
         [FromBody] CreateOwnerDto request,
@@ -151,7 +152,7 @@ public class OwnersController(
             e => e.ToObjectResult());
     }
 
-    [Authorize(Policy = AuthPolicies.Staff)]
+    [Authorize(Policy = AuthPolicies.OwnerManagement)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<OwnerDto>> UpdateOwner(
         Guid id,
@@ -175,7 +176,7 @@ public class OwnersController(
             e => e.ToObjectResult());
     }
 
-    [Authorize(Policy = AuthPolicies.Staff)]
+    [Authorize(Policy = AuthPolicies.OwnerManagement)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteOwner(
         Guid id,

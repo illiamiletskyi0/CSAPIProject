@@ -3,6 +3,7 @@ using Domain.Attachments;
 using Domain.Owners;
 using Domain.PetCategories;
 using Domain.Pets;
+using Domain.Veterinarians;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence;
@@ -14,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Owner> Owners { get; init; }
     public DbSet<PetCategory> PetCategories { get; init; }
     public DbSet<Attachment> Attachments { get; init; }
+    public DbSet<Veterinarian> Veterinarians { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

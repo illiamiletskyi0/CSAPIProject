@@ -4,6 +4,7 @@ using Api.Modules.Errors;
 using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Application.Pets.Commands;
+using Application.Pets.Exceptions;
 using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
@@ -88,14 +89,14 @@ public class PetsController(
 
         if (pet.IsNone)
         {
-            return NotFound();
+            return new PetNotFoundException(new PetId(id)).ToObjectResult();
         }
 
         var entity = pet.Match(x => x, () => null!);
 
         if (!currentUser.IsStaff && !await IsOwnedByCurrentUser(entity, cancellationToken))
         {
-            return NotFound();
+            return new PetNotFoundException(new PetId(id)).ToObjectResult();
         }
 
         return PetDetailsDto.FromDomainModel(entity);

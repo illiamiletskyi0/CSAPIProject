@@ -55,5 +55,10 @@ public static class ConfigurePersistenceServices
             provider.GetRequiredService<AttachmentRepository>());
         services.AddScoped<IAttachmentQueries>(provider =>
             provider.GetRequiredService<AttachmentRepository>());
+        services.AddScoped<VeterinarianRepository>();
+        services.AddScoped<IVeterinarianRepository>(provider =>
+            provider.GetRequiredService<VeterinarianRepository>());
+        services.AddScoped<IVeterinarianQueries>(provider =>
+            provider.GetRequiredService<VeterinarianRepository>());
     }
 }

@@ -2,6 +2,7 @@ using Api.Dtos;
 using Api.Modules;
 using Api.Modules.Errors;
 using Application.Attachments.Commands;
+using Application.Attachments.Exceptions;
 using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Domain.Attachments;
@@ -58,7 +59,8 @@ public class PetImagesController(
     {
         if (!await CanAccessPetAsync(new PetId(petId), cancellationToken))
         {
-            return NotFound();
+            return new AttachmentPetNotFoundException(
+                new PetId(petId)).ToObjectResult();
         }
 
         var attachments = await attachmentQueries.GetByPetId(
@@ -67,7 +69,8 @@ public class PetImagesController(
 
         return attachments.Match<ActionResult<IReadOnlyList<AttachmentDto>>>(
             list => list.Select(AttachmentDto.FromDomainModel).ToList(),
-            () => NotFound());
+            () => new AttachmentPetNotFoundException(
+                new PetId(petId)).ToObjectResult());
     }
 
     [HttpGet("/images/{id:guid}")]
@@ -81,7 +84,8 @@ public class PetImagesController(
 
         if (file.IsNone)
         {
-            return NotFound();
+            return new AttachmentNotFoundException(
+                new AttachmentId(id)).ToObjectResult();
         }
 
         var attachmentFile = file.Match(x => x, () => null!);
@@ -90,7 +94,8 @@ public class PetImagesController(
                 attachmentFile.Attachment.PetId,
                 cancellationToken))
         {
-            return NotFound();
+            return new AttachmentPetNotFoundException(
+                attachmentFile.Attachment.PetId).ToObjectResult();
         }
 
         return File(

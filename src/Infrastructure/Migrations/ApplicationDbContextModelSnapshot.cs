@@ -242,6 +242,66 @@ namespace Infrastructure.Migrations
                     b.ToTable("pet_category_links", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Veterinarians.Veterinarian", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("address");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("ExternalUserId")
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("external_user_id");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_veterinarians");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_veterinarians_email")
+                        .HasFilter("\"email\" IS NOT NULL");
+
+                    b.HasIndex("ExternalUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_veterinarians_external_user_id");
+
+                    b.HasIndex("Phone")
+                        .HasDatabaseName("ix_veterinarians_phone");
+
+                    b.ToTable("veterinarians", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Attachments.Attachment", b =>
                 {
                     b.HasOne("Domain.Pets.Pet", "Pet")

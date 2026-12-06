@@ -40,12 +40,27 @@ public static class AuthModule
                 AuthPolicies.Admin,
                 policy => policy.RequireRole("Admin"))
             .AddPolicy(
-                AuthPolicies.Staff,
+                AuthPolicies.Manager,
+                policy => policy.RequireRole("Admin", "Manager"))
+            .AddPolicy(
+                AuthPolicies.StaffRead,
                 policy => policy.RequireRole(
                     "Admin",
+                    "Manager",
                     "Veterinarian",
-                    "Receptionist",
-                    "Staff"));
+                    "Receptionist"))
+            .AddPolicy(
+                AuthPolicies.OwnerManagement,
+                policy => policy.RequireRole(
+                    "Admin",
+                    "Manager",
+                    "Receptionist"))
+            .AddPolicy(
+                AuthPolicies.VeterinarianManagement,
+                policy => policy.RequireRole("Admin", "Manager"))
+            .AddPolicy(
+                AuthPolicies.Veterinarian,
+                policy => policy.RequireRole("Veterinarian"));
 
         return services;
     }
