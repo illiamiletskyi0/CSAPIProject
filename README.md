@@ -17,6 +17,7 @@ notification is sent by email after a pet is created.
 | Attachment | `Attachment` | `attachments` | Belongs to one pet, original name and storage path |
 | Attributes value object | `PetAttributes` | `pets.attributes` (`jsonb`) | Nullable `Breed`, `WeightKg`, `Allergies` |
 | Extra entity | `Owner` | `owners` | Pet owner; a pet belongs to one owner |
+| Extra entity | `Veterinarian` | `veterinarians` | Clinic veterinarian; optional Clerk link |
 
 A pet has many categories through `PetCategoryLink` and many attachments.
 Deleting a pet cascades to its links and attachments. Deleting a category that
@@ -177,13 +178,27 @@ Set:
 Configure a Clerk JWT template that emits a `role` claim. Supported values:
 
 - `Admin`
+- `Manager`
 - `Veterinarian`
 - `Receptionist`
-- `Staff` (generic staff access)
 
-The `Staff` policy accepts `Admin`, `Veterinarian`, `Receptionist` and `Staff`.
-The `Admin` policy accepts only `Admin`. Management endpoints require the
-`Staff` policy; category writes require `Admin`.
+Authorization policies:
+
+| Policy | Roles | Purpose |
+| --- | --- | --- |
+| `Admin` | `Admin` | Category management |
+| `Manager` | `Admin`, `Manager` | High-level clinic management |
+| `StaffRead` | `Admin`, `Manager`, `Veterinarian`, `Receptionist` | Read owners and veterinarians |
+| `OwnerManagement` | `Admin`, `Manager`, `Receptionist` | Create/update/delete owners |
+| `VeterinarianManagement` | `Admin`, `Manager` | Create/update/delete veterinarians |
+| `Veterinarian` | `Veterinarian` | Veterinarian self-service |
+
+Role behavior:
+
+- `Admin` — full access;
+- `Manager` — manages Owners and Veterinarians;
+- `Receptionist` — manages Owners, only views Veterinarians;
+- `Veterinarian` — only views Owners and other Veterinarians, manages own profile.
 
 There is no separate owner role. Any authenticated user without a staff role is
 treated as a pet owner and can use the owner endpoints. Staff roles must be
@@ -216,15 +231,24 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `GET` | `/pet-categories/{id}` | Category details, including its pets |
 | `PUT` | `/pet-categories/{id}` | Rename a category |
 | `DELETE` | `/pet-categories/{id}` | Delete an unused category |
-| `POST` | `/owners` | Create an owner (staff) |
-| `GET` | `/owners` | List/search owners (staff) |
+| `POST` | `/owners` | Create an owner (admin/manager/receptionist) |
+| `GET` | `/owners` | List/search owners (clinic staff) |
 | `GET` | `/owners/me` | Current user's owner profile |
 | `POST` | `/owners/me` | Create or claim the current user's owner profile |
 | `PUT` | `/owners/me` | Update the current user's owner profile |
 | `POST` | `/owners/me/claim` | Claim an existing owner by verified email |
-| `GET` | `/owners/{id}` | Owner details, including pets (staff) |
-| `PUT` | `/owners/{id}` | Update an owner (staff) |
-| `DELETE` | `/owners/{id}` | Delete an owner without pets (staff) |
+| `POST` | `/veterinarians` | Create a veterinarian (admin/manager) |
+| `GET` | `/veterinarians` | List/search veterinarians (clinic staff) |
+| `GET` | `/veterinarians/me` | Current veterinarian's profile |
+| `POST` | `/veterinarians/me` | Create or claim the current veterinarian's profile |
+| `PUT` | `/veterinarians/me` | Update the current veterinarian's profile |
+| `POST` | `/veterinarians/me/claim` | Claim an existing veterinarian by verified email |
+| `GET` | `/veterinarians/{id}` | Veterinarian details (clinic staff) |
+| `PUT` | `/veterinarians/{id}` | Update a veterinarian (admin/manager) |
+| `DELETE` | `/veterinarians/{id}` | Delete a veterinarian (admin/manager) |
+| `GET` | `/owners/{id}` | Owner details, including pets (clinic staff) |
+| `PUT` | `/owners/{id}` | Update an owner (admin/manager/receptionist) |
+| `DELETE` | `/owners/{id}` | Delete an owner without pets (admin/manager/receptionist) |
 | `POST` | `/pets` | Create a pet with category ids and optional attributes |
 | `GET` | `/pets` | List pets, including assigned categories |
 | `POST` | `/pets/filter` | Filter pets by text, species, age, vaccination and dates |
@@ -262,7 +286,15 @@ staff-created owner starts unlinked. An authenticated non-staff user can:
   Clerk email matches the owner email.
 
 A pet owner can access only the owner linked to their `ExternalUserId` and that
-owner's pets and images. Staff can access all owners and pets.
+owner's pets and images. Clinic staff can view all owners and pets; management
+is controlled by the policies above.
+
+### Veterinarian access
+
+`Veterinarian` also has an optional `ExternalUserId`. `Admin` and `Manager` can
+create and manage veterinarian records. Other clinic staff can view
+veterinarians. A user with the `Veterinarian` Clerk role can use the
+`/veterinarians/me` endpoints to create, claim or update their own profile.
 
 ### Pet title
 
@@ -322,7 +354,7 @@ The integration suite:
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks.
 
-The suite currently contains 116 integration tests.
+The suite currently contains 138 integration tests.
 
 Useful checks:
 
