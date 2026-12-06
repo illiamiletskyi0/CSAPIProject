@@ -18,8 +18,11 @@ public class GuidValidationTests : BaseIntegrationTest
     [Fact]
     public async Task ShouldRejectEmptyPetId()
     {
+        // Arrange
+        // Act
         var response = await Client.GetAsync($"pets/{Guid.Empty}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problem = await response.Content
@@ -31,6 +34,7 @@ public class GuidValidationTests : BaseIntegrationTest
     [Fact]
     public async Task ShouldReturnValidationProblemDetailsForInvalidRequest()
     {
+        // Arrange
         var request = new CreatePetDto(
             Guid.NewGuid(),
             "123456789",
@@ -41,8 +45,10 @@ public class GuidValidationTests : BaseIntegrationTest
             true,
             CategoryIds: [Guid.NewGuid()]);
 
+        // Act
         var response = await Client.PostAsJsonAsync("pets", request, JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problem = await response.Content
@@ -58,6 +64,7 @@ public class GuidValidationTests : BaseIntegrationTest
     [InlineData("ab")]
     public async Task ShouldRejectTitleThatIsPresentButInvalid(string title)
     {
+        // Arrange
         var request = new CreatePetDto(
             Guid.NewGuid(),
             "123456789",
@@ -69,8 +76,10 @@ public class GuidValidationTests : BaseIntegrationTest
             CategoryIds: [Guid.NewGuid()],
             Title: title);
 
+        // Act
         var response = await Client.PostAsJsonAsync("pets", request, JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problem = await response.Content
@@ -82,24 +91,33 @@ public class GuidValidationTests : BaseIntegrationTest
     [Fact]
     public async Task ShouldRejectEmptyOwnerId()
     {
+        // Arrange
+        // Act
         var response = await Client.GetAsync($"owners/{Guid.Empty}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
     public async Task ShouldRejectEmptyPetCategoryId()
     {
+        // Arrange
+        // Act
         var response = await Client.GetAsync($"pet-categories/{Guid.Empty}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
     public async Task ShouldRejectEmptyImageId()
     {
+        // Arrange
+        // Act
         var response = await Client.GetAsync($"images/{Guid.Empty}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

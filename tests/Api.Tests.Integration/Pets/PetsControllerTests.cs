@@ -640,6 +640,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldDeletePet()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync(_petRoute);
 
@@ -654,6 +655,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeletePetBecausePetNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync($"{_petsRoute}/{Guid.NewGuid()}");
 
@@ -734,6 +736,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetPetById()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync(_petRoute);
 

@@ -14,11 +14,14 @@ public class CorsTests : BaseIntegrationTest
     [Fact]
     public async Task ShouldAllowConfiguredOrigin()
     {
+        // Arrange
         using var request = new HttpRequestMessage(HttpMethod.Get, "pets");
         request.Headers.Add("Origin", "http://localhost:3000");
 
+        // Act
         var response = await Client.SendAsync(request);
 
+        // Assert
         response.Headers
             .GetValues("Access-Control-Allow-Origin")
             .Should()
@@ -30,11 +33,14 @@ public class CorsTests : BaseIntegrationTest
     [Fact]
     public async Task ShouldNotAllowUnconfiguredOrigin()
     {
+        // Arrange
         using var request = new HttpRequestMessage(HttpMethod.Get, "pets");
         request.Headers.Add("Origin", "https://evil.example");
 
+        // Act
         var response = await Client.SendAsync(request);
 
+        // Assert
         response.Headers.Contains("Access-Control-Allow-Origin").Should().BeFalse();
     }
 }

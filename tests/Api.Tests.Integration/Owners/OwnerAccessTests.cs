@@ -8,6 +8,7 @@ using Domain.Pets;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Tests.Common;
+using Tests.Data.Owners;
 using Xunit;
 
 namespace Api.Tests.Integration.Owners;
@@ -26,91 +27,17 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
 
     public OwnerAccessTests(IntegrationTestWebFactory factory) : base(factory)
     {
-        _firstOwner = Owner.New(
-            OwnerId.New(),
-            "John Client",
-            "+380501112233",
-            "john.client@example.com",
-            "Kyiv",
-            null,
-            externalUserId: "client-1");
+        var data = OwnerAccessTestData.Create();
 
-        _secondOwner = Owner.New(
-            OwnerId.New(),
-            "Jane Other",
-            "+380671112233",
-            "jane.other@example.com",
-            "Lviv",
-            null,
-            externalUserId: "client-2");
-
-        _claimableOwner = Owner.New(
-            OwnerId.New(),
-            "Claimable Owner",
-            "+380931112233",
-            "claim@example.com",
-            "Odesa");
-
-        _linkedOwner = Owner.New(
-            OwnerId.New(),
-            "Linked Owner",
-            "+380441112233",
-            "linked@example.com",
-            "Dnipro",
-            null,
-            externalUserId: "other-client");
-
-        _category = PetCategory.New(
-            PetCategoryId.New(),
-            "Client test category");
-
-        _firstPet = Pet.New(
-            PetId.New(),
-            "PET-CLIENT-0001",
-            _firstOwner.Id,
-            "900000000000001",
-            "First client pet",
-            "Fluffy",
-            Species.Dog,
-            3,
-            true,
-            new PetAttributes("Labrador", 12.5m, null));
-
-        _secondPet = Pet.New(
-            PetId.New(),
-            "PET-CLIENT-0002",
-            _secondOwner.Id,
-            "900000000000002",
-            "Second client pet",
-            "Whiskers",
-            Species.Cat,
-            2,
-            false,
-            new PetAttributes("British Shorthair", 4.2m, null));
-
-        _updatePet = Pet.New(
-            PetId.New(),
-            "PET-CLIENT-0003",
-            _firstOwner.Id,
-            "900000000000007",
-            "Pet for update test",
-            "Update Pet",
-            Species.Dog,
-            2,
-            true,
-            PetAttributes.Empty());
-
-        _deletePet = Pet.New(
-            PetId.New(),
-            "PET-CLIENT-0004",
-            _firstOwner.Id,
-            "900000000000008",
-            "Pet for delete test",
-            "Delete Pet",
-            Species.Dog,
-            2,
-            true,
-            PetAttributes.Empty());
+        _firstOwner = data.FirstOwner;
+        _secondOwner = data.SecondOwner;
+        _claimableOwner = data.ClaimableOwner;
+        _linkedOwner = data.LinkedOwner;
+        _category = data.Category;
+        _firstPet = data.FirstPet;
+        _secondPet = data.SecondPet;
+        _updatePet = data.UpdatePet;
+        _deletePet = data.DeletePet;
     }
 
     public async Task InitializeAsync()
@@ -147,14 +74,17 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldReturnOnlyOwnPets()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.GetAsync("pets");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var pets = await response.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
@@ -167,20 +97,24 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotGetOtherOwnerPet()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.GetAsync($"pets/{_secondPet.Id.Value}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
     public async Task ShouldCreatePetForCurrentOwner()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -198,8 +132,10 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             CategoryIds: [_category.Id.Value],
             Attributes: PetAttributes.Empty());
 
+        // Act
         var response = await client.PostAsJsonAsync("pets", request, JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var pet = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
@@ -215,6 +151,7 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldUpdateOwnPetAsClient()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -233,11 +170,13 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             Attributes: new PetAttributes("Updated breed", 10m, null),
             Title: "PET-CLIENT-UPDATED");
 
+        // Act
         var response = await client.PutAsJsonAsync(
             $"pets/{_updatePet.Id.Value}",
             request,
             JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var pet = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
@@ -254,6 +193,7 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotUpdateOtherOwnerPet()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -272,11 +212,13 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             Attributes: PetAttributes.Empty(),
             Title: "PET-CLIENT-OTHER");
 
+        // Act
         var response = await client.PutAsJsonAsync(
             $"pets/{_secondPet.Id.Value}",
             request,
             JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var dbPet = await Context.Pets
@@ -289,14 +231,17 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldDeleteOwnPetAsClient()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.DeleteAsync($"pets/{_deletePet.Id.Value}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var exists = await Context.Pets
@@ -308,14 +253,17 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeleteOtherOwnerPet()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.DeleteAsync($"pets/{_secondPet.Id.Value}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var exists = await Context.Pets
@@ -327,18 +275,12 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldReturnConflictWhenClientHasNoOwner()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             "no.owner@example.com",
             "client-no-owner");
         using var client = CreateClient(factory);
-
-        var listResponse = await client.GetAsync("pets");
-        listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var pets = await listResponse.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
-        pets.Should().NotBeNull();
-        pets!.Should().BeEmpty();
 
         var request = new CreatePetDto(
             _firstOwner.Id.Value,
@@ -350,13 +292,22 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             false,
             CategoryIds: [_category.Id.Value]);
 
+        // Act
+        var listResponse = await client.GetAsync("pets");
+        var pets = await listResponse.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
         var createResponse = await client.PostAsJsonAsync("pets", request, JsonOptions);
+
+        // Assert
+        listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        pets.Should().NotBeNull();
+        pets!.Should().BeEmpty();
         createResponse.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
     public async Task ShouldCreateOwnerProfile()
     {
+        // Arrange
         const string email = "new.client@example.com";
         const string userId = "client-new";
 
@@ -369,8 +320,11 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Kyiv",
             "Created from the client account");
 
+        // Act
         var response = await client.PostAsJsonAsync("owners/me", request, JsonOptions);
+        var meResponse = await client.GetAsync("owners/me");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var owner = await response.Content.ReadFromJsonAsync<OwnerDto>(JsonOptions);
@@ -381,14 +335,13 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             .AsNoTracking()
             .SingleAsync(x => x.Id == new OwnerId(owner.Id));
         dbOwner.ExternalUserId.Should().Be(userId);
-
-        var meResponse = await client.GetAsync("owners/me");
         meResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task ShouldUpdateOwnOwnerProfile()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -401,8 +354,10 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Kyiv, Updated Street 2",
             "Updated by the client");
 
+        // Act
         var response = await client.PutAsJsonAsync("owners/me", request, JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var owner = await response.Content.ReadFromJsonAsync<OwnerDto>(JsonOptions);
@@ -420,6 +375,7 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldAllowClientEndpointsWithoutRole()
     {
+        // Arrange
         const string email = "no.role@example.com";
         const string userId = "client-no-role";
 
@@ -432,8 +388,10 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Kyiv",
             null);
 
+        // Act
         var response = await client.PostAsJsonAsync("owners/me", request, JsonOptions);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var owner = await response.Content.ReadFromJsonAsync<OwnerDto>(JsonOptions);
@@ -444,14 +402,17 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldClaimExistingOwnerByEmail()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _claimableOwner.Email!,
             "client-claim");
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.PostAsync("owners/me/claim", null);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var owner = await response.Content.ReadFromJsonAsync<OwnerDto>(JsonOptions);
@@ -467,34 +428,41 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotClaimOwnerLinkedToAnotherUser()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _linkedOwner.Email!,
             "client-claim-2");
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.PostAsync("owners/me/claim", null);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
     public async Task ShouldReturnForbiddenForClientOnOwnerDetails()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.GetAsync($"owners/{_secondOwner.Id.Value}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
     public async Task ShouldUploadImageToOwnPet()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -502,10 +470,12 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
         using var client = CreateClient(factory);
         using var content = CreateImageContent();
 
+        // Act
         var response = await client.PostAsync(
             $"pets/{_firstPet.Id.Value}/images",
             content);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var attachment = await response.Content
@@ -517,6 +487,7 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotUploadImageToOtherOwnerPet()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
@@ -524,25 +495,30 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
         using var client = CreateClient(factory);
         using var content = CreateImageContent();
 
+        // Act
         var response = await client.PostAsync(
             $"pets/{_secondPet.Id.Value}/images",
             content);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
     public async Task ShouldNotGetOtherOwnerPetImages()
     {
+        // Arrange
         using var factory = Factory.WithTestAuth(
             "",
             _firstOwner.Email!,
             _firstOwner.ExternalUserId!);
         using var client = CreateClient(factory);
 
+        // Act
         var response = await client.GetAsync(
             $"pets/{_secondPet.Id.Value}/images");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 

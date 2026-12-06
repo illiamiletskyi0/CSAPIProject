@@ -106,6 +106,7 @@ public class PetImagesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetPetDetailsWithoutAttachments()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync($"pets/{_pet.Id.Value}");
 
@@ -140,6 +141,7 @@ public class PetImagesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetEmptyPetImages()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync(_uploadRoute);
 
@@ -155,6 +157,7 @@ public class PetImagesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotGetPetImagesBecausePetNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync($"pets/{Guid.NewGuid()}/images");
 
@@ -282,6 +285,7 @@ public class PetImagesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeleteImageBecauseNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync($"images/{Guid.NewGuid()}");
 

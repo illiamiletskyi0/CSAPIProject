@@ -103,6 +103,7 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetPetCategoryById()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync(_categoryRoute);
 
@@ -148,6 +149,7 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotGetPetCategoryByIdBecauseNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync($"{_categoriesRoute}/{Guid.NewGuid()}");
 
@@ -245,6 +247,7 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldDeletePetCategory()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync(_categoryRoute);
 
@@ -284,6 +287,7 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeletePetCategoryBecauseNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync($"{_categoriesRoute}/{Guid.NewGuid()}");
 
@@ -294,6 +298,7 @@ public class PetCategoriesControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldSearchPetCategoriesByName()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync($"{_categoriesRoute}?name=vacc");
 

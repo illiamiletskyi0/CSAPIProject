@@ -93,6 +93,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldGetOwnerById()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync(_ownerRoute);
 
@@ -134,6 +135,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotGetOwnerByIdBecauseNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.GetAsync($"{_ownersRoute}/{Guid.NewGuid()}");
 
@@ -190,6 +192,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldDeleteOwner()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync(_ownerRoute);
 
@@ -202,6 +205,7 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
     [Fact]
     public async Task ShouldNotDeleteOwnerBecauseNotFound()
     {
+        // Arrange
         // Act
         var response = await Client.DeleteAsync($"{_ownersRoute}/{Guid.NewGuid()}");
 
