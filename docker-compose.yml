@@ -28,6 +28,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-vet_clinic};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
+      Clerk__Authority: ${CLERK_AUTHORITY:-}
+      Clerk__Audience: ${CLERK_AUDIENCE:-}
       Backblaze__Endpoint: ${BACKBLAZE_ENDPOINT:-}
       Backblaze__Region: ${BACKBLAZE_REGION:-}
       Backblaze__BucketName: ${BACKBLAZE_BUCKET_NAME:-}

@@ -1,14 +1,17 @@
 using Api.Dtos;
+using Api.Modules;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Owners.Commands;
 using Domain.Owners;
 using LanguageExt;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
+[Authorize(Policy = AuthPolicies.Staff)]
 [Route("owners")]
 [ApiController]
 public class OwnersController(

@@ -1,0 +1,52 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Api.Modules;
+
+public static class AuthModule
+{
+    public static IServiceCollection AddClerkAuth(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var settings = configuration
+            .GetSection("Clerk")
+            .Get<ClerkSettings>() ?? new ClerkSettings();
+
+        services.Configure<ClerkSettings>(configuration.GetSection("Clerk"));
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.Authority = settings.Authority;
+                options.Audience = settings.Audience;
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateAudience = !string.IsNullOrWhiteSpace(settings.Audience),
+                    ValidAudience = settings.Audience,
+                    NameClaimType = "sub",
+                    RoleClaimType = "role"
+                };
+            });
+
+        services
+            .AddAuthorizationBuilder()
+            .AddPolicy(
+                AuthPolicies.Admin,
+                policy => policy.RequireRole("Admin"))
+            .AddPolicy(
+                AuthPolicies.Staff,
+                policy => policy.RequireRole(
+                    "Admin",
+                    "Veterinarian",
+                    "Receptionist",
+                    "Staff"))
+            .AddPolicy(
+                AuthPolicies.Client,
+                policy => policy.RequireRole("Client"));
+
+        return services;
+    }
+}

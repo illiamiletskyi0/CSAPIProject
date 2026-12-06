@@ -1,14 +1,17 @@
 ﻿using Api.Dtos;
+using Api.Modules;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Pets.Commands;
 using Domain.Owners;
 using Domain.Pets;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
+[Authorize(Policy = AuthPolicies.Staff)]
 [Route("pets")]
 [ApiController]
 public class PetsController(

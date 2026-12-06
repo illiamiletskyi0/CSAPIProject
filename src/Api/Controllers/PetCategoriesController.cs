@@ -1,13 +1,16 @@
 using Api.Dtos;
+using Api.Modules;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.PetCategories.Commands;
 using Domain.PetCategories;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
+[Authorize(Policy = AuthPolicies.Staff)]
 [Route("pet-categories")]
 [ApiController]
 public class PetCategoriesController(
@@ -42,6 +45,7 @@ public class PetCategoriesController(
             () => NotFound());
     }
 
+    [Authorize(Policy = AuthPolicies.Admin)]
     [HttpPost]
     public async Task<ActionResult<PetCategoryDto>> CreateCategory(
         [FromBody] CreatePetCategoryDto request,
@@ -58,6 +62,7 @@ public class PetCategoriesController(
             e => e.ToObjectResult());
     }
 
+    [Authorize(Policy = AuthPolicies.Admin)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<PetCategoryDto>> UpdateCategory(
         Guid id,
@@ -77,6 +82,7 @@ public class PetCategoriesController(
             e => e.ToObjectResult());
     }
 
+    [Authorize(Policy = AuthPolicies.Admin)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteCategory(
         Guid id,

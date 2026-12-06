@@ -1,7 +1,6 @@
 using Application.Common.Interfaces.Notifications;
 using Application.Common.Interfaces.Storage;
 using Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -53,11 +52,6 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
 
                 services.RemoveAll<INotificationService>();
                 services.AddSingleton<INotificationService>(_notificationService);
-
-                services
-                    .AddAuthentication(defaultScheme: TestAuthHandler.SchemeName)
-                    .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
-                        TestAuthHandler.SchemeName, _ => { });
             });
     }
 
