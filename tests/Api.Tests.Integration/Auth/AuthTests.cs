@@ -31,14 +31,14 @@ public class AuthTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task ShouldReturnForbiddenForClientRole()
+    public async Task ShouldReturnForbiddenForNonStaffOnStaffEndpoint()
     {
-        using var factory = Factory.WithTestAuth("Client");
+        using var factory = Factory.WithTestAuth("");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new
             AuthenticationHeaderValue(TestAuthHandler.SchemeName);
 
-        var response = await client.GetAsync("pets");
+        var response = await client.GetAsync("owners");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

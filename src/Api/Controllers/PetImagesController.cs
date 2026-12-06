@@ -2,20 +2,25 @@ using Api.Dtos;
 using Api.Modules;
 using Api.Modules.Errors;
 using Application.Attachments.Commands;
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Domain.Attachments;
 using Domain.Pets;
+using LanguageExt;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Policy = AuthPolicies.Staff)]
+[Authorize]
 [ApiController]
 public class PetImagesController(
     ISender sender,
-    IAttachmentQueries attachmentQueries) : ControllerBase
+    IAttachmentQueries attachmentQueries,
+    IPetQueries petQueries,
+    IOwnerQueries ownerQueries,
+    ICurrentUser currentUser) : ControllerBase
 {
     [HttpPost("/pets/{petId:guid}/images")]
     [Consumes("multipart/form-data")]
@@ -51,6 +56,11 @@ public class PetImagesController(
         Guid petId,
         CancellationToken cancellationToken)
     {
+        if (!await CanAccessPetAsync(new PetId(petId), cancellationToken))
+        {
+            return NotFound();
+        }
+
         var attachments = await attachmentQueries.GetByPetId(
             new PetId(petId),
             cancellationToken);
@@ -69,12 +79,24 @@ public class PetImagesController(
             new AttachmentId(id),
             cancellationToken);
 
-        return file.Match<IActionResult>(
-            attachmentFile => File(
-                attachmentFile.Content,
-                attachmentFile.Attachment.ContentType,
-                attachmentFile.Attachment.OriginalName),
-            () => NotFound());
+        if (file.IsNone)
+        {
+            return NotFound();
+        }
+
+        var attachmentFile = file.Match(x => x, () => null!);
+
+        if (!await CanAccessPetAsync(
+                attachmentFile.Attachment.PetId,
+                cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return File(
+            attachmentFile.Content,
+            attachmentFile.Attachment.ContentType,
+            attachmentFile.Attachment.OriginalName);
     }
 
     [HttpDelete("/images/{id:guid}")]
@@ -89,5 +111,35 @@ public class PetImagesController(
         return result.Match<IActionResult>(
             _ => NoContent(),
             error => error.ToObjectResult());
+    }
+
+    private async Task<bool> CanAccessPetAsync(
+        PetId petId,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.IsStaff)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return false;
+        }
+
+        var pet = await petQueries.GetById(petId, cancellationToken);
+
+        if (pet.IsNone)
+        {
+            return false;
+        }
+
+        var owner = await ownerQueries.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+
+        return owner.Match(
+            o => o.Id == pet.Match(x => x, () => null!).OwnerId,
+            () => false);
     }
 }

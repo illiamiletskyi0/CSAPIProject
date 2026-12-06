@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Auth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -13,6 +14,8 @@ public static class AuthModule
             .GetSection("Clerk")
             .Get<ClerkSettings>() ?? new ClerkSettings();
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         services.Configure<ClerkSettings>(configuration.GetSection("Clerk"));
 
         services
@@ -42,10 +45,7 @@ public static class AuthModule
                     "Admin",
                     "Veterinarian",
                     "Receptionist",
-                    "Staff"))
-            .AddPolicy(
-                AuthPolicies.Client,
-                policy => policy.RequireRole("Client"));
+                    "Staff"));
 
         return services;
     }

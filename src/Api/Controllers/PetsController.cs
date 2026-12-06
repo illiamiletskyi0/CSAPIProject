@@ -1,28 +1,47 @@
 ﻿using Api.Dtos;
 using Api.Modules;
 using Api.Modules.Errors;
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Application.Pets.Commands;
 using Domain.Owners;
 using Domain.Pets;
+using LanguageExt;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Policy = AuthPolicies.Staff)]
+[Authorize]
 [Route("pets")]
 [ApiController]
 public class PetsController(
     ISender sender,
-    IPetQueries petQueries) : ControllerBase
+    IPetQueries petQueries,
+    IOwnerQueries ownerQueries,
+    ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PetDto>>> GetPets(
         CancellationToken cancellationToken)
     {
-        var pets = await petQueries.GetAll(cancellationToken);
+        if (currentUser.IsStaff)
+        {
+            var allPets = await petQueries.GetAll(cancellationToken);
+            return allPets.Select(PetDto.FromDomainModel).ToList();
+        }
+
+        var owner = await GetCurrentOwnerAsync(cancellationToken);
+
+        if (owner.IsNone)
+        {
+            return new List<PetDto>();
+        }
+
+        var ownerId = owner.Match(x => x.Id, () => OwnerId.Empty());
+        var pets = await petQueries.GetByOwnerId(ownerId, cancellationToken);
+
         return pets.Select(PetDto.FromDomainModel).ToList();
     }
 
@@ -31,6 +50,20 @@ public class PetsController(
         [FromBody] SearchPetDto request,
         CancellationToken cancellationToken)
     {
+        OwnerId? ownerId = null;
+
+        if (!currentUser.IsStaff)
+        {
+            var owner = await GetCurrentOwnerAsync(cancellationToken);
+
+            if (owner.IsNone)
+            {
+                return new List<PetDto>();
+            }
+
+            ownerId = owner.Match(x => x.Id, () => OwnerId.Empty());
+        }
+
         var pets = await petQueries.Filter(
             request.MicrochipId,
             request.Name,
@@ -40,20 +73,32 @@ public class PetsController(
             request.IsVaccinated,
             request.CreatedAtFrom,
             request.CreatedAtTo,
+            ownerId,
             cancellationToken);
 
         return pets.Select(PetDto.FromDomainModel).ToList();
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<PetDetailsDto>> GetById(Guid id,
+    public async Task<ActionResult<PetDetailsDto>> GetById(
+        Guid id,
         CancellationToken cancellationToken)
     {
         var pet = await petQueries.GetById(new PetId(id), cancellationToken);
 
-        return pet.Match<ActionResult<PetDetailsDto>>(
-            p => PetDetailsDto.FromDomainModel(p),
-            () => NotFound());
+        if (pet.IsNone)
+        {
+            return NotFound();
+        }
+
+        var entity = pet.Match(x => x, () => null!);
+
+        if (!currentUser.IsStaff && !await IsOwnedByCurrentUser(entity, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return PetDetailsDto.FromDomainModel(entity);
     }
 
     [HttpPost]
@@ -78,12 +123,16 @@ public class PetsController(
         var result = await sender.Send(input, cancellationToken);
 
         return result.Match<ActionResult<PetDto>>(
-            p => CreatedAtAction(nameof(GetById), new { id = p.Id.Value }, PetDto.FromDomainModel(p)),
+            p => CreatedAtAction(
+                nameof(GetById),
+                new { id = p.Id.Value },
+                PetDto.FromDomainModel(p)),
             e => e.ToObjectResult());
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<PetDto>> UpdatePet(Guid id,
+    public async Task<ActionResult<PetDto>> UpdatePet(
+        Guid id,
         [FromBody] UpdatePetDto request,
         CancellationToken cancellationToken)
     {
@@ -110,7 +159,8 @@ public class PetsController(
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeletePet(Guid id,
+    public async Task<IActionResult> DeletePet(
+        Guid id,
         CancellationToken cancellationToken)
     {
         var input = new DeletePetCommand { Id = id };
@@ -119,5 +169,29 @@ public class PetsController(
         return result.Match<IActionResult>(
             _ => NoContent(),
             e => e.ToObjectResult());
+    }
+
+    private async Task<Option<Owner>> GetCurrentOwnerAsync(
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return Option<Owner>.None;
+        }
+
+        return await ownerQueries.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+    }
+
+    private async Task<bool> IsOwnedByCurrentUser(
+        Pet pet,
+        CancellationToken cancellationToken)
+    {
+        var owner = await GetCurrentOwnerAsync(cancellationToken);
+
+        return owner.Match(
+            x => x.Id == pet.OwnerId,
+            () => false);
     }
 }

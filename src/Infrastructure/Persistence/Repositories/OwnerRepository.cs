@@ -85,6 +85,31 @@ public class OwnerRepository(ApplicationDbContext context) : IOwnerRepository, I
         return entity ?? Option<Owner>.None;
     }
 
+    public async Task<Option<Owner>> GetByEmail(
+        string email,
+        CancellationToken cancellationToken)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        var entity = await context.Owners
+            .FirstOrDefaultAsync(
+                x => x.Email != null && x.Email.ToLower() == normalized,
+                cancellationToken);
+
+        return entity ?? Option<Owner>.None;
+    }
+
+    public async Task<Option<Owner>> GetByExternalUserId(
+        string externalUserId,
+        CancellationToken cancellationToken)
+    {
+        var entity = await context.Owners
+            .FirstOrDefaultAsync(
+                x => x.ExternalUserId == externalUserId,
+                cancellationToken);
+
+        return entity ?? Option<Owner>.None;
+    }
+
     public async Task<Option<OwnerDetails>> GetDetails(
         OwnerId id,
         CancellationToken cancellationToken)

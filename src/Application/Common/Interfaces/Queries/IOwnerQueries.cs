@@ -17,5 +17,9 @@ public interface IOwnerQueries
         DateTime? updatedAtTo,
         CancellationToken cancellationToken);
     Task<Option<Owner>> GetById(OwnerId id, CancellationToken cancellationToken);
+    Task<Option<Owner>> GetByEmail(string email, CancellationToken cancellationToken);
+    Task<Option<Owner>> GetByExternalUserId(
+        string externalUserId,
+        CancellationToken cancellationToken);
     Task<Option<OwnerDetails>> GetDetails(OwnerId id, CancellationToken cancellationToken);
 }

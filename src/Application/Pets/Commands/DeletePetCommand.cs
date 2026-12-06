@@ -1,7 +1,9 @@
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Storage;
 using Application.Pets.Exceptions;
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 using MediatR;
@@ -15,8 +17,10 @@ public record DeletePetCommand : IRequest<Either<PetException, Pet>>
 
 public class DeletePetCommandHandler(
     IPetRepository petRepository,
+    IOwnerRepository ownerRepository,
     IAttachmentQueries attachmentQueries,
-    IFileStorage fileStorage)
+    IFileStorage fileStorage,
+    ICurrentUser currentUser)
     : IRequestHandler<DeletePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
@@ -26,9 +30,19 @@ public class DeletePetCommandHandler(
         var petId = new PetId(request.Id);
         var pet = await petRepository.GetById(petId, cancellationToken);
 
-        return await pet.MatchAsync(
-            p => DeleteEntity(p, cancellationToken),
-            () => new PetNotFoundException(petId));
+        if (pet.IsNone)
+        {
+            return new PetNotFoundException(petId);
+        }
+
+        var entity = pet.Match(x => x, () => null!);
+
+        if (!currentUser.IsStaff && !await IsOwnedByCurrentUser(entity, cancellationToken))
+        {
+            return new PetNotFoundException(petId);
+        }
+
+        return await DeleteEntity(entity, cancellationToken);
     }
 
     private async Task<Either<PetException, Pet>> DeleteEntity(
@@ -60,5 +74,23 @@ public class DeletePetCommandHandler(
         }
 
         return pet;
+    }
+
+    private async Task<bool> IsOwnedByCurrentUser(
+        Pet pet,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return false;
+        }
+
+        var owner = await ownerRepository.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+
+        return owner.Match(
+            x => x.Id == pet.OwnerId,
+            () => false);
     }
 }

@@ -1,3 +1,4 @@
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 
@@ -16,7 +17,12 @@ public interface IPetQueries
         bool? isVaccinated,
         DateTime? createdAtFrom,
         DateTime? createdAtTo,
+        OwnerId? ownerId,
         CancellationToken cancellationToken);
 
     Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Pet>> GetByOwnerId(
+        OwnerId ownerId,
+        CancellationToken cancellationToken);
 }

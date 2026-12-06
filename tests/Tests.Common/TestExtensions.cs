@@ -12,13 +12,17 @@ namespace Tests.Common;
 public class TestAuthOptions : AuthenticationSchemeOptions
 {
     public string Role { get; set; } = "Admin";
+    public string Email { get; set; } = "test@example.com";
+    public string UserId { get; set; } = "test-user";
 }
 
 public static class TestAuthExtensions
 {
     public static WebApplicationFactory<Program> WithTestAuth(
         this IntegrationTestWebFactory factory,
-        string role = "Admin")
+        string role = "Admin",
+        string email = "test@example.com",
+        string userId = "test-user")
     {
         return factory.WithWebHostBuilder(builder =>
         {
@@ -28,7 +32,12 @@ public static class TestAuthExtensions
                     .AddAuthentication(defaultScheme: TestAuthHandler.SchemeName)
                     .AddScheme<TestAuthOptions, TestAuthHandler>(
                         TestAuthHandler.SchemeName,
-                        options => options.Role = role);
+                        options =>
+                        {
+                            options.Role = role;
+                            options.Email = email;
+                            options.UserId = userId;
+                        });
             });
         });
     }
@@ -47,8 +56,8 @@ public class TestAuthHandler(
         var claims = new[]
         {
             new Claim(ClaimTypes.Role, Options.Role),
-            new Claim("sub", "test-user"),
-            new Claim("email", "test@example.com")
+            new Claim("sub", Options.UserId),
+            new Claim("email", Options.Email)
         };
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);

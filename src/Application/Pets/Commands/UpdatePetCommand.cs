@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Repositories;
 using Application.Pets.Exceptions;
 using Domain.Owners;
@@ -27,7 +28,8 @@ public record UpdatePetCommand : IRequest<Either<PetException, Pet>>
 public class UpdatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
-    IPetCategoryRepository categoryRepository)
+    IPetCategoryRepository categoryRepository,
+    ICurrentUser currentUser)
     : IRequestHandler<UpdatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
@@ -37,9 +39,39 @@ public class UpdatePetCommandHandler(
         var petId = new PetId(request.Id);
         var pet = await petRepository.GetById(petId, cancellationToken);
 
-        return await pet.MatchAsync(
-            p => UpdateWithOwnerCheck(p, request, cancellationToken),
-            () => new PetNotFoundException(petId));
+        if (pet.IsNone)
+        {
+            return new PetNotFoundException(petId);
+        }
+
+        var entity = pet.Match(x => x, () => null!);
+        var ownerId = request.OwnerId;
+
+        if (!currentUser.IsStaff)
+        {
+            var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
+
+            if (currentOwner.IsNone)
+            {
+                return new PetNotFoundException(petId);
+            }
+
+            var owner = currentOwner.Match(x => x, () => null!);
+
+            if (entity.OwnerId != owner.Id)
+            {
+                return new PetNotFoundException(petId);
+            }
+
+            ownerId = owner.Id;
+        }
+
+        var normalizedRequest = request with { OwnerId = ownerId };
+
+        return await UpdateWithOwnerCheck(
+            entity,
+            normalizedRequest,
+            cancellationToken);
     }
 
     private async Task<Either<PetException, Pet>> UpdateWithOwnerCheck(
@@ -180,4 +212,17 @@ public class UpdatePetCommandHandler(
         => string.IsNullOrWhiteSpace(requestedTitle)
             ? pet.Title
             : requestedTitle.Trim();
+
+    private async Task<Option<Owner>> GetCurrentOwnerAsync(
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return Option<Owner>.None;
+        }
+
+        return await ownerRepository.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+    }
 }

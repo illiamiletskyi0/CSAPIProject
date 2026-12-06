@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Policy = AuthPolicies.Staff)]
+[Authorize]
 [Route("pet-categories")]
 [ApiController]
 public class PetCategoriesController(

@@ -38,6 +38,25 @@ public class UpdateOwnerCommandHandler(IOwnerRepository ownerRepository)
     {
         try
         {
+            if (!string.IsNullOrWhiteSpace(request.Email))
+            {
+                var existingByEmail = await ownerRepository.GetByEmail(
+                    request.Email,
+                    cancellationToken);
+
+                if (existingByEmail.IsSome)
+                {
+                    var existing = existingByEmail.Match(x => x, () => null!);
+
+                    if (existing.Id != owner.Id)
+                    {
+                        return new OwnerAlreadyExistsException(
+                            existing.Id,
+                            $"Owner with email '{request.Email}' already exists.");
+                    }
+                }
+            }
+
             owner.UpdateDetails(
                 request.FullName,
                 request.Phone,

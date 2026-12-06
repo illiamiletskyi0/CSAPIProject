@@ -91,3 +91,15 @@ public record UpdateOwnerDto(
     string? Email = null,
     string? Address = null,
     string? Notes = null);
+
+public record CreateMyOwnerDto(
+    string FullName,
+    string Phone,
+    string? Address = null,
+    string? Notes = null);
+
+public record UpdateMyOwnerDto(
+    string FullName,
+    string Phone,
+    string? Address = null,
+    string? Notes = null);

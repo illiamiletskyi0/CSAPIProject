@@ -6,6 +6,7 @@ public class Owner
     public string FullName { get; private set; } = string.Empty;
     public string Phone { get; private set; } = string.Empty;
     public string? Email { get; private set; }
+    public string? ExternalUserId { get; private set; }
     public string? Address { get; private set; }
     public string? Notes { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -20,6 +21,7 @@ public class Owner
         string fullName,
         string phone,
         string? email,
+        string? externalUserId,
         string? address,
         string? notes,
         DateTime createdAt,
@@ -29,6 +31,7 @@ public class Owner
         FullName = fullName;
         Phone = phone;
         Email = email;
+        ExternalUserId = externalUserId;
         Address = address;
         Notes = notes;
         CreatedAt = createdAt;
@@ -41,15 +44,18 @@ public class Owner
         string phone,
         string? email = null,
         string? address = null,
-        string? notes = null)
+        string? notes = null,
+        string? externalUserId = null)
     {
-        Validate(id, fullName, phone, email, address, notes);
+        var normalizedEmail = NormalizeEmail(email);
+        Validate(id, fullName, phone, normalizedEmail, address, notes, externalUserId);
 
         return new Owner(
             id,
             fullName,
             phone,
-            email,
+            normalizedEmail,
+            externalUserId,
             address,
             notes,
             DateTime.UtcNow,
@@ -63,15 +69,34 @@ public class Owner
         string? address = null,
         string? notes = null)
     {
-        Validate(Id, fullName, phone, email, address, notes);
+        var normalizedEmail = NormalizeEmail(email);
+        Validate(Id, fullName, phone, normalizedEmail, address, notes, ExternalUserId);
 
         FullName = fullName;
         Phone = phone;
-        Email = email;
+        Email = normalizedEmail;
         Address = address;
         Notes = notes;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void LinkExternalUser(string externalUserId)
+    {
+        if (string.IsNullOrWhiteSpace(externalUserId) || externalUserId.Length > 255)
+        {
+            throw new ArgumentException(
+                "External user id must contain between 1 and 255 characters.",
+                nameof(externalUserId));
+        }
+
+        ExternalUserId = externalUserId;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    private static string? NormalizeEmail(string? email)
+        => string.IsNullOrWhiteSpace(email)
+            ? null
+            : email.Trim().ToLowerInvariant();
 
     private static void Validate(
         OwnerId id,
@@ -79,7 +104,8 @@ public class Owner
         string phone,
         string? email,
         string? address,
-        string? notes)
+        string? notes,
+        string? externalUserId)
     {
         if (id.Value == Guid.Empty)
         {
@@ -119,6 +145,14 @@ public class Owner
             throw new ArgumentException(
                 "Notes must contain at most 2000 characters.",
                 nameof(notes));
+        }
+
+        if (externalUserId is not null &&
+            (string.IsNullOrWhiteSpace(externalUserId) || externalUserId.Length > 255))
+        {
+            throw new ArgumentException(
+                "External user id must contain between 1 and 255 characters.",
+                nameof(externalUserId));
         }
     }
 }

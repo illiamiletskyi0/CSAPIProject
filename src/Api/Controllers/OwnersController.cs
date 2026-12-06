@@ -1,6 +1,7 @@
 using Api.Dtos;
 using Api.Modules;
 using Api.Modules.Errors;
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Queries;
 using Application.Owners.Commands;
 using Domain.Owners;
@@ -11,13 +12,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Policy = AuthPolicies.Staff)]
+[Authorize]
 [Route("owners")]
 [ApiController]
 public class OwnersController(
     ISender sender,
-    IOwnerQueries ownerQueries) : ControllerBase
+    IOwnerQueries ownerQueries,
+    ICurrentUser currentUser) : ControllerBase
 {
+    [Authorize(Policy = AuthPolicies.Staff)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<OwnerDto>>> GetOwners(
         [FromQuery] SearchOwnerDto request,
@@ -37,6 +40,80 @@ public class OwnersController(
         return owners.Select(OwnerDto.FromDomainModel).ToList();
     }
 
+    [HttpGet("me")]
+    public async Task<ActionResult<OwnerDto>> GetMyOwner(
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return NotFound();
+        }
+
+        var owner = await ownerQueries.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+
+        return owner.Match<ActionResult<OwnerDto>>(
+            o => OwnerDto.FromDomainModel(o),
+            () => NotFound());
+    }
+
+    [HttpPost("me")]
+    public async Task<ActionResult<OwnerDto>> CreateMyOwner(
+        [FromBody] CreateMyOwnerDto request,
+        CancellationToken cancellationToken)
+    {
+        var input = new CreateMyOwnerCommand
+        {
+            FullName = request.FullName,
+            Phone = request.Phone,
+            Address = request.Address,
+            Notes = request.Notes
+        };
+
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<OwnerDto>>(
+            o => StatusCode(
+                StatusCodes.Status201Created,
+                OwnerDto.FromDomainModel(o)),
+            e => e.ToObjectResult());
+    }
+
+    [HttpPut("me")]
+    public async Task<ActionResult<OwnerDto>> UpdateMyOwner(
+        [FromBody] UpdateMyOwnerDto request,
+        CancellationToken cancellationToken)
+    {
+        var input = new UpdateMyOwnerCommand
+        {
+            FullName = request.FullName,
+            Phone = request.Phone,
+            Address = request.Address,
+            Notes = request.Notes
+        };
+
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<OwnerDto>>(
+            o => OwnerDto.FromDomainModel(o),
+            e => e.ToObjectResult());
+    }
+
+    [HttpPost("me/claim")]
+    public async Task<ActionResult<OwnerDto>> ClaimOwner(
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new ClaimOwnerCommand(),
+            cancellationToken);
+
+        return result.Match<ActionResult<OwnerDto>>(
+            o => OwnerDto.FromDomainModel(o),
+            e => e.ToObjectResult());
+    }
+
+    [Authorize(Policy = AuthPolicies.Staff)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OwnerDetailsDto>> GetById(
         Guid id,
@@ -49,6 +126,7 @@ public class OwnersController(
             () => NotFound());
     }
 
+    [Authorize(Policy = AuthPolicies.Staff)]
     [HttpPost]
     public async Task<ActionResult<OwnerDto>> CreateOwner(
         [FromBody] CreateOwnerDto request,
@@ -73,6 +151,7 @@ public class OwnersController(
             e => e.ToObjectResult());
     }
 
+    [Authorize(Policy = AuthPolicies.Staff)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<OwnerDto>> UpdateOwner(
         Guid id,
@@ -96,6 +175,7 @@ public class OwnersController(
             e => e.ToObjectResult());
     }
 
+    [Authorize(Policy = AuthPolicies.Staff)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteOwner(
         Guid id,

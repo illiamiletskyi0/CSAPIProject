@@ -26,6 +26,7 @@ public static class PetErrorFactory
             StatusCode = error switch
             {
                 PetAlreadyExistsException => StatusCodes.Status409Conflict,
+                PetOwnerProfileNotFoundException => StatusCodes.Status409Conflict,
                 PetNotFoundException => StatusCodes.Status404NotFound,
                 PetOwnerNotFoundException => StatusCodes.Status404NotFound,
                 PetUnhandledException => StatusCodes.Status500InternalServerError,

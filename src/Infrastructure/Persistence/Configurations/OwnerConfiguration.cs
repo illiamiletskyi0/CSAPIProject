@@ -25,6 +25,9 @@ public class OwnerConfiguration : IEntityTypeConfiguration<Owner>
         builder.Property(x => x.Email)
             .HasColumnType("varchar(255)");
 
+        builder.Property(x => x.ExternalUserId)
+            .HasColumnType("varchar(255)");
+
         builder.Property(x => x.Address)
             .HasColumnType("varchar(500)");
 
@@ -40,5 +43,9 @@ public class OwnerConfiguration : IEntityTypeConfiguration<Owner>
             .HasConversion(new DateTimeUtcConverter());
 
         builder.HasIndex(x => x.Phone);
+        builder.HasIndex(x => x.ExternalUserId).IsUnique();
+        builder.HasIndex(x => x.Email)
+            .IsUnique()
+            .HasFilter("\"email\" IS NOT NULL");
     }
 }

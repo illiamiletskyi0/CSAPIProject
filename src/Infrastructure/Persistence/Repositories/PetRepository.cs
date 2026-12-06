@@ -28,6 +28,7 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         bool? isVaccinated,
         DateTime? createdAtFrom,
         DateTime? createdAtTo,
+        OwnerId? ownerId,
         CancellationToken cancellationToken)
     {
         IQueryable<Pet> query = context.Pets
@@ -80,7 +81,25 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
             query = query.Where(x => x.CreatedAt <= to);
         }
 
+        if (ownerId is not null)
+        {
+            query = query.Where(x => x.OwnerId == ownerId);
+        }
+
         return await query.ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Pet>> GetByOwnerId(
+        OwnerId ownerId,
+        CancellationToken cancellationToken)
+    {
+        return await context.Pets
+            .AsNoTracking()
+            .Include(x => x.Owner)
+            .Include(x => x.CategoryLinks)
+            .ThenInclude(x => x.PetCategory)
+            .Where(x => x.OwnerId == ownerId)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Option<Pet>> GetById(PetId id, CancellationToken cancellationToken)

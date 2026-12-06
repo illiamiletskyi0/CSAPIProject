@@ -86,6 +86,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("email");
 
+                    b.Property<string>("ExternalUserId")
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("external_user_id");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("varchar(255)")
@@ -106,6 +110,15 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_owners");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_owners_email")
+                        .HasFilter("\"email\" IS NOT NULL");
+
+                    b.HasIndex("ExternalUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_owners_external_user_id");
 
                     b.HasIndex("Phone")
                         .HasDatabaseName("ix_owners_phone");

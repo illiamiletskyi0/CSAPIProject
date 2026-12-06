@@ -1,7 +1,10 @@
 using Application.Attachments.Exceptions;
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Storage;
 using Domain.Attachments;
+using Domain.Owners;
+using Domain.Pets;
 using LanguageExt;
 using MediatR;
 
@@ -14,7 +17,10 @@ public record DeleteAttachmentCommand : IRequest<Either<AttachmentException, Att
 
 public class DeleteAttachmentCommandHandler(
     IAttachmentRepository attachmentRepository,
-    IFileStorage fileStorage)
+    IPetRepository petRepository,
+    IOwnerRepository ownerRepository,
+    IFileStorage fileStorage,
+    ICurrentUser currentUser)
     : IRequestHandler<DeleteAttachmentCommand, Either<AttachmentException, Attachment>>
 {
     public async Task<Either<AttachmentException, Attachment>> Handle(
@@ -24,9 +30,27 @@ public class DeleteAttachmentCommandHandler(
         var attachmentId = new AttachmentId(request.Id);
         var attachment = await attachmentRepository.GetById(attachmentId, cancellationToken);
 
-        return await attachment.MatchAsync(
-            existing => DeleteEntity(existing, cancellationToken),
-            () => new AttachmentNotFoundException(attachmentId));
+        if (attachment.IsNone)
+        {
+            return new AttachmentNotFoundException(attachmentId);
+        }
+
+        var entity = attachment.Match(x => x, () => null!);
+
+        if (!currentUser.IsStaff)
+        {
+            var pet = await petRepository.GetById(entity.PetId, cancellationToken);
+
+            if (pet.IsNone ||
+                !await IsOwnedByCurrentUser(
+                    pet.Match(x => x, () => null!),
+                    cancellationToken))
+            {
+                return new AttachmentPetNotFoundException(entity.PetId);
+            }
+        }
+
+        return await DeleteEntity(entity, cancellationToken);
     }
 
     private async Task<Either<AttachmentException, Attachment>> DeleteEntity(
@@ -52,5 +76,23 @@ public class DeleteAttachmentCommandHandler(
         }
 
         return attachment;
+    }
+
+    private async Task<bool> IsOwnedByCurrentUser(
+        Pet pet,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return false;
+        }
+
+        var owner = await ownerRepository.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+
+        return owner.Match(
+            x => x.Id == pet.OwnerId,
+            () => false);
     }
 }

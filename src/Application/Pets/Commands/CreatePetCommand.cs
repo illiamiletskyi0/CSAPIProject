@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Notifications;
 using Application.Common.Interfaces.Repositories;
 using Application.Notifications;
@@ -28,18 +29,34 @@ public class CreatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
     IPetCategoryRepository categoryRepository,
-    INotificationQueue notificationQueue)
+    INotificationQueue notificationQueue,
+    ICurrentUser currentUser)
     : IRequestHandler<CreatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
         CreatePetCommand request,
         CancellationToken cancellationToken)
     {
-        var owner = await ownerRepository.GetById(request.OwnerId, cancellationToken);
+        var ownerId = request.OwnerId;
+
+        if (!currentUser.IsStaff)
+        {
+            var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
+
+            if (currentOwner.IsNone)
+            {
+                return new PetOwnerProfileNotFoundException();
+            }
+
+            ownerId = currentOwner.Match(x => x.Id, () => OwnerId.Empty());
+        }
+
+        var normalizedRequest = request with { OwnerId = ownerId };
+        var owner = await ownerRepository.GetById(ownerId, cancellationToken);
 
         return await owner.MatchAsync(
-            _ => CreateWithCategories(request, cancellationToken),
-            () => new PetOwnerNotFoundException(request.OwnerId));
+            _ => CreateWithCategories(normalizedRequest, cancellationToken),
+            () => new PetOwnerNotFoundException(ownerId));
     }
 
     private async Task<Either<PetException, Pet>> CreateWithCategories(
@@ -135,6 +152,19 @@ public class CreatePetCommandHandler(
         var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
 
         return $"PET-{timestamp}-{suffix}";
+    }
+
+    private async Task<Option<Owner>> GetCurrentOwnerAsync(
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return Option<Owner>.None;
+        }
+
+        return await ownerRepository.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
     }
 
     private async Task<(

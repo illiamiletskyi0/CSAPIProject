@@ -1,7 +1,9 @@
 using Application.Attachments.Exceptions;
+using Application.Common.Interfaces.Auth;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Storage;
 using Domain.Attachments;
+using Domain.Owners;
 using Domain.Pets;
 using LanguageExt;
 using MediatR;
@@ -20,9 +22,11 @@ public record UploadPetAttachmentCommand : IRequest<Either<AttachmentException, 
 
 public class UploadPetAttachmentCommandHandler(
     IPetRepository petRepository,
+    IOwnerRepository ownerRepository,
     IAttachmentRepository attachmentRepository,
     IFileStorage fileStorage,
-    IOptions<AttachmentOptions> options)
+    IOptions<AttachmentOptions> options,
+    ICurrentUser currentUser)
     : IRequestHandler<UploadPetAttachmentCommand, Either<AttachmentException, Attachment>>
 {
     private static readonly IReadOnlyDictionary<string, string> ContentTypeByExtension =
@@ -41,8 +45,44 @@ public class UploadPetAttachmentCommandHandler(
         var pet = await petRepository.GetById(request.PetId, cancellationToken);
 
         return await pet.MatchAsync(
-            _ => UploadAsync(request, cancellationToken),
+            p => UploadIfAllowedAsync(p, request, cancellationToken),
             () => new AttachmentPetNotFoundException(request.PetId));
+    }
+
+    private async Task<Either<AttachmentException, Attachment>> UploadIfAllowedAsync(
+        Pet pet,
+        UploadPetAttachmentCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (!await CanAccessPetAsync(pet, cancellationToken))
+        {
+            return new AttachmentPetNotFoundException(request.PetId);
+        }
+
+        return await UploadAsync(request, cancellationToken);
+    }
+
+    private async Task<bool> CanAccessPetAsync(
+        Pet pet,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.IsStaff)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(currentUser.UserId))
+        {
+            return false;
+        }
+
+        var owner = await ownerRepository.GetByExternalUserId(
+            currentUser.UserId,
+            cancellationToken);
+
+        return owner.Match(
+            x => x.Id == pet.OwnerId,
+            () => false);
     }
 
     private async Task<Either<AttachmentException, Attachment>> UploadAsync(

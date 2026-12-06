@@ -1,0 +1,14 @@
+using FluentValidation;
+
+namespace Application.Owners.Commands;
+
+public class UpdateMyOwnerCommandValidator : AbstractValidator<UpdateMyOwnerCommand>
+{
+    public UpdateMyOwnerCommandValidator()
+    {
+        RuleFor(x => x.FullName).NotEmpty().Length(2, 255);
+        RuleFor(x => x.Phone).NotEmpty().Length(5, 50);
+        RuleFor(x => x.Address).MaximumLength(500);
+        RuleFor(x => x.Notes).MaximumLength(2000);
+    }
+}

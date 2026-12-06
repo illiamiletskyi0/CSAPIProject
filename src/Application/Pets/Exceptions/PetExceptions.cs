@@ -19,6 +19,11 @@ public class PetNotFoundException(PetId petId)
 public class PetOwnerNotFoundException(OwnerId ownerId)
     : PetException(PetId.Empty(), $"Owner not found under id {ownerId}");
 
+public class PetOwnerProfileNotFoundException()
+    : PetException(
+        PetId.Empty(),
+        "Owner profile was not found for the current user.");
+
 public class PetCategoriesNotFoundException(IReadOnlyCollection<PetCategoryId> missingCategoryIds)
     : PetException(
         PetId.Empty(),

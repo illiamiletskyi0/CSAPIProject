@@ -24,6 +24,21 @@ public class CreateOwnerCommandHandler(IOwnerRepository ownerRepository)
     {
         try
         {
+            if (!string.IsNullOrWhiteSpace(request.Email))
+            {
+                var existingByEmail = await ownerRepository.GetByEmail(
+                    request.Email,
+                    cancellationToken);
+
+                if (existingByEmail.IsSome)
+                {
+                    var existing = existingByEmail.Match(x => x, () => null!);
+                    return new OwnerAlreadyExistsException(
+                        existing.Id,
+                        $"Owner with email '{request.Email}' already exists.");
+                }
+            }
+
             var owner = Owner.New(
                 OwnerId.New(),
                 request.FullName,
