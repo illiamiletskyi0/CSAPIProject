@@ -95,6 +95,31 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldReturnOnlyOwnPetsWhenFiltering()
+    {
+        // Arrange
+        using var factory = Factory.WithTestAuth(
+            "",
+            _firstOwner.Email!,
+            _firstOwner.ExternalUserId!);
+        using var client = CreateClient(factory);
+
+        var request = new SearchPetDto();
+
+        // Act
+        var response = await client.PostAsJsonAsync("pets/filter", request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var pets = await response.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
+        pets.Should().NotBeNull();
+        pets!.Should().Contain(x => x.Id == _firstPet.Id.Value);
+        pets.Should().NotContain(x => x.Id == _secondPet.Id.Value);
+        pets.Should().OnlyContain(x => x.Owner.Id == _firstOwner.Id.Value);
+    }
+
+    [Fact]
     public async Task ShouldNotGetOtherOwnerPet()
     {
         // Arrange

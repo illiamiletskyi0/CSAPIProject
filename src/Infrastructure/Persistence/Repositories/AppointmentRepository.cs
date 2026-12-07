@@ -13,32 +13,26 @@ public class AppointmentRepository(ApplicationDbContext context)
     : IAppointmentRepository, IAppointmentQueries
 {
     public async Task<IReadOnlyList<Appointment>> GetAll(
-        DateTime? from,
-        DateTime? to,
-        AppointmentStatus? status,
-        VeterinarianId? veterinarianId,
         PetId? petId,
+        VeterinarianId? veterinarianId,
+        AppointmentStatus? status,
+        DateTime? scheduledAtFrom,
+        DateTime? scheduledAtTo,
+        int? durationMinutes,
+        string? reason,
+        DateTime? createdAtFrom,
+        DateTime? createdAtTo,
+        DateTime? updatedAtFrom,
+        DateTime? updatedAtTo,
         OwnerId? ownerId,
         CancellationToken cancellationToken)
     {
         IQueryable<Appointment> query = context.Appointments
             .AsNoTracking();
 
-        if (from is not null)
+        if (petId is not null)
         {
-            var fromUtc = DateTime.SpecifyKind(from.Value, DateTimeKind.Utc);
-            query = query.Where(x => x.ScheduledAt >= fromUtc);
-        }
-
-        if (to is not null)
-        {
-            var toUtc = DateTime.SpecifyKind(to.Value, DateTimeKind.Utc);
-            query = query.Where(x => x.ScheduledAt <= toUtc);
-        }
-
-        if (status is not null)
-        {
-            query = query.Where(x => x.Status == status);
+            query = query.Where(x => x.PetId == petId);
         }
 
         if (veterinarianId is not null)
@@ -46,9 +40,68 @@ public class AppointmentRepository(ApplicationDbContext context)
             query = query.Where(x => x.VeterinarianId == veterinarianId);
         }
 
-        if (petId is not null)
+        if (status is not null)
         {
-            query = query.Where(x => x.PetId == petId);
+            query = query.Where(x => x.Status == status);
+        }
+
+        if (scheduledAtFrom is not null)
+        {
+            var fromUtc = DateTime.SpecifyKind(
+                scheduledAtFrom.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.ScheduledAt >= fromUtc);
+        }
+
+        if (scheduledAtTo is not null)
+        {
+            var toUtc = DateTime.SpecifyKind(
+                scheduledAtTo.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.ScheduledAt <= toUtc);
+        }
+
+        if (durationMinutes is not null)
+        {
+            query = query.Where(x => x.DurationMinutes == durationMinutes);
+        }
+
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            var reasonFilter = reason.Trim().ToLower();
+            query = query.Where(x => x.Reason.ToLower().Contains(reasonFilter));
+        }
+
+        if (createdAtFrom is not null)
+        {
+            var fromUtc = DateTime.SpecifyKind(
+                createdAtFrom.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.CreatedAt >= fromUtc);
+        }
+
+        if (createdAtTo is not null)
+        {
+            var toUtc = DateTime.SpecifyKind(
+                createdAtTo.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.CreatedAt <= toUtc);
+        }
+
+        if (updatedAtFrom is not null)
+        {
+            var fromUtc = DateTime.SpecifyKind(
+                updatedAtFrom.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.UpdatedAt != null && x.UpdatedAt >= fromUtc);
+        }
+
+        if (updatedAtTo is not null)
+        {
+            var toUtc = DateTime.SpecifyKind(
+                updatedAtTo.Value,
+                DateTimeKind.Utc);
+            query = query.Where(x => x.UpdatedAt != null && x.UpdatedAt <= toUtc);
         }
 
         if (ownerId is not null)

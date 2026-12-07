@@ -77,6 +77,29 @@ public class AppointmentAccessTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldNotExposeOtherOwnerAppointmentsWhenFiltering()
+    {
+        // Arrange
+        using var factory = Factory.WithTestAuth(
+            "",
+            _data.FirstOwner.Email!,
+            _data.FirstOwner.ExternalUserId!);
+        using var client = CreateClient(factory);
+
+        // Act
+        var response = await client.GetAsync(
+            $"appointments?petId={_data.SecondPet.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ShouldNotGetOtherOwnerAppointment()
     {
         // Arrange
@@ -115,6 +138,32 @@ public class AppointmentAccessTests : BaseIntegrationTest, IAsyncLifetime
         appointments.Should().NotBeNull();
         appointments!.Should().Contain(x => x.Id == _data.FirstAppointment.Id.Value);
         appointments.Should().NotContain(x => x.Id == _data.SecondAppointment.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldNotExposeOtherVeterinarianAppointmentsWhenFiltering()
+    {
+        // Arrange
+        using var factory = Factory.WithTestAuth(
+            "Veterinarian",
+            _data.FirstVeterinarian.Email!,
+            _data.FirstVeterinarian.ExternalUserId!);
+        using var client = CreateClient(factory);
+
+        // Act
+        var response = await client.GetAsync(
+            $"appointments?veterinarianId={_data.SecondVeterinarian.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().Contain(x => x.Id == _data.FirstAppointment.Id.Value);
+        appointments.Should().NotContain(x => x.Id == _data.SecondAppointment.Id.Value);
+        appointments.Should().OnlyContain(
+            x => x.VeterinarianId == _data.FirstVeterinarian.Id.Value);
     }
 
     [Fact]

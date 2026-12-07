@@ -40,11 +40,17 @@ public class AppointmentsController(
         if (currentUser.IsManagementStaff)
         {
             var allAppointments = await appointmentQueries.GetAll(
-                request.From,
-                request.To,
-                request.Status,
-                veterinarianId,
                 petId,
+                veterinarianId,
+                request.Status,
+                request.ScheduledAtFrom,
+                request.ScheduledAtTo,
+                request.DurationMinutes,
+                request.Reason,
+                request.CreatedAtFrom,
+                request.CreatedAtTo,
+                request.UpdatedAtFrom,
+                request.UpdatedAtTo,
                 ownerId,
                 cancellationToken);
 
@@ -65,11 +71,17 @@ public class AppointmentsController(
             veterinarianId = veterinarian.Match(x => x.Id, () => VeterinarianId.Empty());
 
             var appointments = await appointmentQueries.GetAll(
-                request.From,
-                request.To,
-                request.Status,
-                veterinarianId,
                 petId,
+                veterinarianId,
+                request.Status,
+                request.ScheduledAtFrom,
+                request.ScheduledAtTo,
+                request.DurationMinutes,
+                request.Reason,
+                request.CreatedAtFrom,
+                request.CreatedAtTo,
+                request.UpdatedAtFrom,
+                request.UpdatedAtTo,
                 null,
                 cancellationToken);
 
@@ -88,11 +100,17 @@ public class AppointmentsController(
         ownerId = owner.Match(x => x.Id, () => OwnerId.Empty());
 
         var ownerAppointments = await appointmentQueries.GetAll(
-            request.From,
-            request.To,
-            request.Status,
-            null,
             petId,
+            veterinarianId,
+            request.Status,
+            request.ScheduledAtFrom,
+            request.ScheduledAtTo,
+            request.DurationMinutes,
+            request.Reason,
+            request.CreatedAtFrom,
+            request.CreatedAtTo,
+            request.UpdatedAtFrom,
+            request.UpdatedAtTo,
             ownerId,
             cancellationToken);
 

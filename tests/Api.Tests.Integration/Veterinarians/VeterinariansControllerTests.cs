@@ -218,4 +218,272 @@ public class VeterinariansControllerTests : BaseIntegrationTest, IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task ShouldSearchVeterinariansByFullName()
+    {
+        // Arrange
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?fullName=john");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].FullName.ToLower().Should().Contain("john");
+    }
+
+    [Fact]
+    public async Task ShouldSearchVeterinariansByPhone()
+    {
+        // Arrange
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?phone=5011");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Phone.Should().Contain("5011");
+    }
+
+    [Fact]
+    public async Task ShouldSearchVeterinariansByEmail()
+    {
+        // Arrange
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?email=john.smith");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Email.Should().NotBeNull();
+        veterinarians[0].Email!.ToLower().Should().Contain("john.smith");
+    }
+
+    [Fact]
+    public async Task ShouldSearchVeterinariansByAddress()
+    {
+        // Arrange
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?address=kyiv");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Address.Should().NotBeNull();
+        veterinarians[0].Address!.ToLower().Should().Contain("kyiv");
+    }
+
+    [Fact]
+    public async Task ShouldSearchVeterinariansByMultipleFields()
+    {
+        // Arrange
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_route}?fullName=john&phone=5011&email=john.smith");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].FullName.ToLower().Should().Contain("john");
+        veterinarians[0].Phone.Should().Contain("5011");
+        veterinarians[0].Email.Should().NotBeNull();
+        veterinarians[0].Email!.ToLower().Should().Contain("john.smith");
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByCreatedAtRange()
+    {
+        // Arrange
+        var fromValue = DateTime.UtcNow.AddDays(-1);
+        var toValue = DateTime.UtcNow.AddDays(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_route}?createdAtFrom={from}&createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().HaveCount(3);
+        veterinarians.Should().OnlyContain(x =>
+            x.CreatedAt >= fromValue && x.CreatedAt <= toValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByCreatedAtFrom()
+    {
+        // Arrange
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?createdAtFrom={from}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByCreatedAtTo()
+    {
+        // Arrange
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?createdAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByUpdatedAtRange()
+    {
+        // Arrange
+        var veterinarian = await Context.Veterinarians
+            .SingleAsync(x => x.Id == _secondVeterinarian.Id);
+        veterinarian.UpdateDetails(
+            "Dr. Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Updated Street",
+            "Updated");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var fromValue = veterinarian.UpdatedAt!.Value.AddMinutes(-1);
+        var toValue = veterinarian.UpdatedAt.Value.AddMinutes(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync(
+            $"{_route}?updatedAtFrom={from}&updatedAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Id.Should().Be(_secondVeterinarian.Id.Value);
+        veterinarians[0].UpdatedAt.Should().NotBeNull();
+        veterinarians.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value >= fromValue &&
+            x.UpdatedAt.Value <= toValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByUpdatedAtFrom()
+    {
+        // Arrange
+        var veterinarian = await Context.Veterinarians
+            .SingleAsync(x => x.Id == _secondVeterinarian.Id);
+        veterinarian.UpdateDetails(
+            "Dr. Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Updated Street",
+            "Updated");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var fromValue = veterinarian.UpdatedAt!.Value.AddMinutes(-1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?updatedAtFrom={from}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Id.Should().Be(_secondVeterinarian.Id.Value);
+        veterinarians[0].UpdatedAt.Should().NotBeNull();
+        veterinarians.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value >= fromValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterVeterinariansByUpdatedAtTo()
+    {
+        // Arrange
+        var veterinarian = await Context.Veterinarians
+            .SingleAsync(x => x.Id == _secondVeterinarian.Id);
+        veterinarian.UpdateDetails(
+            "Dr. Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Updated Street",
+            "Updated");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var toValue = veterinarian.UpdatedAt!.Value.AddMinutes(1);
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_route}?updatedAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var veterinarians = await response.Content
+            .ReadFromJsonAsync<List<VeterinarianDto>>(JsonOptions);
+        veterinarians.Should().NotBeNull();
+        veterinarians!.Should().ContainSingle();
+        veterinarians[0].Id.Should().Be(_secondVeterinarian.Id.Value);
+        veterinarians[0].UpdatedAt.Should().NotBeNull();
+        veterinarians.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value <= toValue);
+    }
 }

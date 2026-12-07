@@ -460,4 +460,71 @@ public class OwnersControllerTests : BaseIntegrationTest, IAsyncLifetime
             x.UpdatedAt.Value <= toValue);
     }
 
+    [Fact]
+    public async Task ShouldFilterOwnersByUpdatedAtFrom()
+    {
+        // Arrange
+        var owner = await Context.Owners.SingleAsync(x => x.Id == _secondTestOwner.Id);
+        owner.UpdateDetails(
+            "Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Blue Street 5",
+            "Updated notes");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var fromValue = owner.UpdatedAt!.Value.AddMinutes(-1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?updatedAtFrom={from}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_secondTestOwner.Id.Value);
+        responseDtos[0].UpdatedAt.Should().NotBeNull();
+        responseDtos.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value >= fromValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterOwnersByUpdatedAtTo()
+    {
+        // Arrange
+        var owner = await Context.Owners.SingleAsync(x => x.Id == _secondTestOwner.Id);
+        owner.UpdateDetails(
+            "Jane Updated",
+            "+380671119999",
+            "jane.updated@example.com",
+            "Lviv, Blue Street 5",
+            "Updated notes");
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var toValue = owner.UpdatedAt!.Value.AddMinutes(1);
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+
+        // Act
+        var response = await Client.GetAsync($"{_ownersRoute}?updatedAtTo={to}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<OwnerDto>>(JsonOptions);
+        responseDtos.Should().NotBeNull();
+        responseDtos!.Should().ContainSingle();
+        responseDtos[0].Id.Should().Be(_secondTestOwner.Id.Value);
+        responseDtos[0].UpdatedAt.Should().NotBeNull();
+        responseDtos.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value <= toValue);
+    }
 }

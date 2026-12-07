@@ -119,11 +119,17 @@ public record AppointmentDto(
 }
 
 public record SearchAppointmentDto(
-    DateTime? From = null,
-    DateTime? To = null,
-    AppointmentStatus? Status = null,
+    Guid? PetId = null,
     Guid? VeterinarianId = null,
-    Guid? PetId = null);
+    AppointmentStatus? Status = null,
+    DateTime? ScheduledAtFrom = null,
+    DateTime? ScheduledAtTo = null,
+    int? DurationMinutes = null,
+    string? Reason = null,
+    DateTime? CreatedAtFrom = null,
+    DateTime? CreatedAtTo = null,
+    DateTime? UpdatedAtFrom = null,
+    DateTime? UpdatedAtTo = null);
 
 public record CreateAppointmentDto(
     Guid PetId,

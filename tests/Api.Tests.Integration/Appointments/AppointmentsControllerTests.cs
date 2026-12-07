@@ -202,6 +202,282 @@ public class AppointmentsControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldFilterAppointmentsByStatus()
+    {
+        // Arrange
+        var route = $"{_route}?status=Scheduled";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().OnlyContain(x => x.Status == AppointmentStatus.Scheduled);
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByPetAndVeterinarian()
+    {
+        // Arrange
+        var route = $"{_route}?petId={_data.FirstPet.Id.Value}" +
+                    $"&veterinarianId={_data.FirstVeterinarian.Id.Value}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().NotBeEmpty();
+        appointments.Should().OnlyContain(
+            x => x.PetId == _data.FirstPet.Id.Value &&
+                 x.VeterinarianId == _data.FirstVeterinarian.Id.Value);
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByReason()
+    {
+        // Arrange
+        var route = $"{_route}?reason=first";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().Contain(x => x.Id == _data.FirstAppointment.Id.Value);
+        appointments.Should().OnlyContain(
+            x => x.Reason.Contains("first", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByDuration()
+    {
+        // Arrange
+        var route = $"{_route}?durationMinutes=30";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().NotBeEmpty();
+        appointments.Should().OnlyContain(x => x.DurationMinutes == 30);
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByScheduledAtRange()
+    {
+        // Arrange
+        var from = _data.FirstAppointment.ScheduledAt
+            .AddMinutes(-1)
+            .ToString("O");
+        var to = _data.FirstAppointment.ScheduledAt
+            .AddMinutes(31)
+            .ToString("O");
+        var route = $"{_route}?scheduledAtFrom={Uri.EscapeDataString(from)}" +
+                    $"&scheduledAtTo={Uri.EscapeDataString(to)}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().Contain(x => x.Id == _data.FirstAppointment.Id.Value);
+        appointments.Should().OnlyContain(
+            x => x.ScheduledAt >= _data.FirstAppointment.ScheduledAt.AddMinutes(-1) &&
+                 x.ScheduledAt <= _data.FirstAppointment.ScheduledAt.AddMinutes(31));
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByCreatedAtRange()
+    {
+        // Arrange
+        var fromValue = _data.FirstAppointment.CreatedAt.AddMinutes(-1);
+        var toValue = _data.FirstAppointment.CreatedAt.AddMinutes(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+        var route = $"{_route}?createdAtFrom={from}&createdAtTo={to}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().Contain(x => x.Id == _data.FirstAppointment.Id.Value);
+        appointments.Should().OnlyContain(x =>
+            x.CreatedAt >= fromValue && x.CreatedAt <= toValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByCreatedAtFrom()
+    {
+        // Arrange
+        var from = Uri.EscapeDataString(DateTime.UtcNow.AddDays(1).ToString("O"));
+        var route = $"{_route}?createdAtFrom={from}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByCreatedAtTo()
+    {
+        // Arrange
+        var to = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("O"));
+        var route = $"{_route}?createdAtTo={to}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByUpdatedAtRange()
+    {
+        // Arrange
+        var appointment = await Context.Appointments
+            .SingleAsync(x => x.Id == _data.UpdateAppointment.Id);
+        appointment.UpdateDetails(
+            appointment.PetId,
+            appointment.VeterinarianId,
+            appointment.ScheduledAt,
+            appointment.DurationMinutes,
+            appointment.Reason,
+            appointment.Notes);
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var fromValue = appointment.UpdatedAt!.Value.AddMinutes(-1);
+        var toValue = appointment.UpdatedAt.Value.AddMinutes(1);
+        var from = Uri.EscapeDataString(fromValue.ToString("O"));
+        var to = Uri.EscapeDataString(toValue.ToString("O"));
+        var route = $"{_route}?updatedAtFrom={from}&updatedAtTo={to}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().ContainSingle();
+        appointments[0].Id.Should().Be(_data.UpdateAppointment.Id.Value);
+        appointments[0].UpdatedAt.Should().NotBeNull();
+        appointments.Should().OnlyContain(x =>
+            x.UpdatedAt.HasValue &&
+            x.UpdatedAt.Value >= fromValue &&
+            x.UpdatedAt.Value <= toValue);
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByUpdatedAtFrom()
+    {
+        // Arrange
+        var appointment = await Context.Appointments
+            .SingleAsync(x => x.Id == _data.UpdateAppointment.Id);
+        appointment.UpdateDetails(
+            appointment.PetId,
+            appointment.VeterinarianId,
+            appointment.ScheduledAt,
+            appointment.DurationMinutes,
+            appointment.Reason,
+            appointment.Notes);
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var from = Uri.EscapeDataString(
+            appointment.UpdatedAt!.Value.AddMinutes(1).ToString("O"));
+        var route = $"{_route}?updatedAtFrom={from}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ShouldFilterAppointmentsByUpdatedAtTo()
+    {
+        // Arrange
+        var appointment = await Context.Appointments
+            .SingleAsync(x => x.Id == _data.UpdateAppointment.Id);
+        appointment.UpdateDetails(
+            appointment.PetId,
+            appointment.VeterinarianId,
+            appointment.ScheduledAt,
+            appointment.DurationMinutes,
+            appointment.Reason,
+            appointment.Notes);
+
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var to = Uri.EscapeDataString(
+            appointment.UpdatedAt!.Value.AddMinutes(-1).ToString("O"));
+        var route = $"{_route}?updatedAtTo={to}";
+
+        // Act
+        var response = await Client.GetAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var appointments = await response.Content
+            .ReadFromJsonAsync<List<AppointmentListItemDto>>(JsonOptions);
+        appointments.Should().NotBeNull();
+        appointments!.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ShouldUpdateAppointment()
     {
         // Arrange
