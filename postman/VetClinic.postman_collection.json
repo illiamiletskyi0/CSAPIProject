@@ -499,12 +499,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/pet-categories",
+              "raw": "{{baseUrl}}/pet-categories?name=Vaccinated&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "pet-categories"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Vaccinated"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
               ]
             }
           }
@@ -695,12 +709,46 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/owners",
+              "raw": "{{baseUrl}}/owners?fullName=John&phone=38050&email=example.com&address=Kyiv&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "owners"
+              ],
+              "query": [
+                {
+                  "key": "fullName",
+                  "value": "John"
+                },
+                {
+                  "key": "phone",
+                  "value": "38050"
+                },
+                {
+                  "key": "email",
+                  "value": "example.com"
+                },
+                {
+                  "key": "address",
+                  "value": "Kyiv"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
               ]
             }
           }
@@ -1030,12 +1078,46 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/veterinarians",
+              "raw": "{{baseUrl}}/veterinarians?fullName=New&phone=380501112233&email=example.com&address=Kyiv&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "veterinarians"
+              ],
+              "query": [
+                {
+                  "key": "fullName",
+                  "value": "New"
+                },
+                {
+                  "key": "phone",
+                  "value": "380501112233"
+                },
+                {
+                  "key": "email",
+                  "value": "example.com"
+                },
+                {
+                  "key": "address",
+                  "value": "Kyiv"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
               ]
             }
           }
@@ -1348,12 +1430,58 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/appointments",
+              "raw": "{{baseUrl}}/appointments?petId={{petId}}&veterinarianId={{veterinarianId}}&status=Scheduled&scheduledAtFrom=2026-12-20T00:00:00Z&scheduledAtTo=2026-12-20T23:59:59Z&durationMinutes=30&reason=Postman&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "appointments"
+              ],
+              "query": [
+                {
+                  "key": "petId",
+                  "value": "{{petId}}"
+                },
+                {
+                  "key": "veterinarianId",
+                  "value": "{{veterinarianId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "Scheduled"
+                },
+                {
+                  "key": "scheduledAtFrom",
+                  "value": "2026-12-20T00:00:00Z"
+                },
+                {
+                  "key": "scheduledAtTo",
+                  "value": "2026-12-20T23:59:59Z"
+                },
+                {
+                  "key": "durationMinutes",
+                  "value": "30"
+                },
+                {
+                  "key": "reason",
+                  "value": "Postman"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
               ]
             }
           }
@@ -1626,7 +1754,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"species\": \"Dog\",\n  \"ageYearsFrom\": 1,\n  \"ageYearsTo\": 10,\n  \"isVaccinated\": true\n}"
+              "raw": "{\n  \"microchipId\": \"MC-\",\n  \"name\": \"Fluffy\",\n  \"species\": \"Dog\",\n  \"ageYearsFrom\": 1,\n  \"ageYearsTo\": 10,\n  \"isVaccinated\": true,\n  \"createdAtFrom\": \"2026-12-01T00:00:00Z\",\n  \"createdAtTo\": \"2026-12-31T23:59:59Z\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/pets/filter",
