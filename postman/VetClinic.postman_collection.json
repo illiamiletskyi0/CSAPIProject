@@ -95,6 +95,10 @@
       "key": "clerkRole",
       "value": "Admin",
       "type": "string"
+    },
+    {
+      "key": "medicalRecordId",
+      "value": ""
     }
   ],
   "item": [
@@ -1374,7 +1378,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-{{$timestamp}}\",\n  \"description\": \"Friendly and playful dog\",\n  \"name\": \"Fluffy {{$timestamp}}\",\n  \"species\": \"Dog\",\n  \"ageYears\": 3,\n  \"isVaccinated\": true,\n  \"categoryIds\": [\"{{categoryId}}\"],\n  \"attributes\": {\n    \"breed\": \"Labrador\",\n    \"weightKg\": 12.5,\n    \"allergies\": null\n  }\n}"
+              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-{{$timestamp}}\",\n  \"description\": \"Friendly and playful dog\",\n  \"name\": \"Fluffy {{$timestamp}}\",\n  \"species\": \"Dog\",\n  \"ageYears\": 3,\n  \"categoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"attributes\": {\n    \"breed\": \"Labrador\",\n    \"weightKg\": 12.5,\n    \"allergies\": null\n  }\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/pets",
@@ -1492,7 +1496,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"microchipId\": \"MC-\",\n  \"name\": \"Fluffy\",\n  \"species\": \"Dog\",\n  \"ageYearsFrom\": 1,\n  \"ageYearsTo\": 10,\n  \"isVaccinated\": true,\n  \"createdAtFrom\": \"2026-12-01T00:00:00Z\",\n  \"createdAtTo\": \"2026-12-31T23:59:59Z\"\n}"
+              "raw": "{\n  \"microchipId\": \"MC-\",\n  \"name\": \"Fluffy\",\n  \"species\": \"Dog\",\n  \"ageYearsFrom\": 1,\n  \"ageYearsTo\": 10,\n  \"createdAtFrom\": \"2026-12-01T00:00:00Z\",\n  \"createdAtTo\": \"2026-12-31T23:59:59Z\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/pets/filter",
@@ -1539,7 +1543,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-UPDATED-{{$timestamp}}\",\n  \"description\": \"Updated description for the pet\",\n  \"name\": \"Fluffy Updated\",\n  \"species\": \"Dog\",\n  \"ageYears\": 4,\n  \"isVaccinated\": true,\n  \"categoryIds\": [\"{{categoryId}}\"],\n  \"attributes\": {\n    \"breed\": \"Labrador Retriever\",\n    \"weightKg\": 13.5,\n    \"allergies\": \"None\"\n  },\n  \"title\": \"PET-UPDATED-{{$timestamp}}\"\n}"
+              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-UPDATED-{{$timestamp}}\",\n  \"description\": \"Updated description for the pet\",\n  \"name\": \"Fluffy Updated\",\n  \"species\": \"Dog\",\n  \"ageYears\": 4,\n  \"categoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"attributes\": {\n    \"breed\": \"Labrador Retriever\",\n    \"weightKg\": 13.5,\n    \"allergies\": \"None\"\n  },\n  \"title\": \"PET-UPDATED-{{$timestamp}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/pets/{{petId}}",
@@ -1844,6 +1848,203 @@
               "path": [
                 "appointments",
                 "{{appointmentId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Medical Records",
+      "item": [
+        {
+          "name": "Create Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const medicalRecord = pm.response.json();",
+                  "pm.collectionVariables.set('medicalRecordId', medicalRecord.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}/medical-records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}",
+                "medical-records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"veterinarianId\": \"{{veterinarianId}}\",\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"type\": \"Vaccination\",\n  \"title\": \"Annual vaccination\",\n  \"description\": \"Rabies and distemper booster.\",\n  \"recordedAt\": \"2026-12-20T10:30:00Z\",\n  \"nextDueAt\": \"2027-12-20T10:30:00Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Medical Records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records?petId={{petId}}&type=Vaccination",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records"
+              ],
+              "query": [
+                {
+                  "key": "petId",
+                  "value": "{{petId}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Vaccination"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Medical Record by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const medicalRecord = pm.response.json();",
+                  "pm.test('Medical record id matches the saved id', function () {",
+                  "    pm.expect(medicalRecord.id).to.eql(pm.collectionVariables.get('medicalRecordId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Treatment\",\n  \"title\": \"Updated medical record\",\n  \"description\": \"Updated treatment description.\",\n  \"recordedAt\": \"2026-12-20T11:00:00Z\",\n  \"nextDueAt\": \"2027-01-20T11:00:00Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('medicalRecordId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
               ]
             }
           }
