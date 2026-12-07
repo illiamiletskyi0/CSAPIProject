@@ -1,0 +1,50 @@
+name: vet-clinic
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vet_clinic}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-vet_clinic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-vet_clinic};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
+      Clerk__Authority: ${CLERK_AUTHORITY:-}
+      Clerk__Audience: ${CLERK_AUDIENCE:-}
+      Backblaze__Endpoint: ${BACKBLAZE_ENDPOINT:-}
+      Backblaze__Region: ${BACKBLAZE_REGION:-}
+      Backblaze__BucketName: ${BACKBLAZE_BUCKET_NAME:-}
+      Backblaze__KeyId: ${BACKBLAZE_KEY_ID:-}
+      Backblaze__ApplicationKey: ${BACKBLAZE_APPLICATION_KEY:-}
+      Backblaze__ForcePathStyle: ${BACKBLAZE_FORCE_PATH_STYLE:-true}
+      Smtp__Host: ${SMTP_HOST:-smtp.gmail.com}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-Vet Clinic}
+      Smtp__UseStartTls: ${SMTP_USE_STARTTLS:-true}
+    ports:
+      - "${API_PORT:-5080}:8080"
+
+volumes:
+  postgres_data:

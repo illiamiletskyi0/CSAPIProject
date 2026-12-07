@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Persistence;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
@@ -31,14 +32,45 @@ public static class ConfigurePersistenceServices
                 warnings.Ignore(RelationalEventId.PendingModelChangesWarning);
             }));
         services.AddScoped<ApplicationDbContextInitialiser>();
+        services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddRepositories();
     }
     private static void AddRepositories(this IServiceCollection services)
     {
-        services.AddScoped<PetPatientRepository>();
-        services.AddScoped<IPetPatientRepository>(provider =>
-            provider.GetRequiredService<PetPatientRepository>());
-        services.AddScoped<IPetPatientQueries>(provider =>
-            provider.GetRequiredService<PetPatientRepository>());
+        services.AddScoped<PetRepository>();
+        services.AddScoped<IPetRepository>(provider =>
+            provider.GetRequiredService<PetRepository>());
+        services.AddScoped<IPetQueries>(provider =>
+            provider.GetRequiredService<PetRepository>());
+        services.AddScoped<OwnerRepository>();
+        services.AddScoped<IOwnerRepository>(provider =>
+            provider.GetRequiredService<OwnerRepository>());
+        services.AddScoped<IOwnerQueries>(provider =>
+            provider.GetRequiredService<OwnerRepository>());
+        services.AddScoped<PetCategoryRepository>();
+        services.AddScoped<IPetCategoryRepository>(provider =>
+            provider.GetRequiredService<PetCategoryRepository>());
+        services.AddScoped<IPetCategoryQueries>(provider =>
+            provider.GetRequiredService<PetCategoryRepository>());
+        services.AddScoped<AttachmentRepository>();
+        services.AddScoped<IAttachmentRepository>(provider =>
+            provider.GetRequiredService<AttachmentRepository>());
+        services.AddScoped<IAttachmentQueries>(provider =>
+            provider.GetRequiredService<AttachmentRepository>());
+        services.AddScoped<VeterinarianRepository>();
+        services.AddScoped<IVeterinarianRepository>(provider =>
+            provider.GetRequiredService<VeterinarianRepository>());
+        services.AddScoped<IVeterinarianQueries>(provider =>
+            provider.GetRequiredService<VeterinarianRepository>());
+        services.AddScoped<AppointmentRepository>();
+        services.AddScoped<IAppointmentRepository>(provider =>
+            provider.GetRequiredService<AppointmentRepository>());
+        services.AddScoped<IAppointmentQueries>(provider =>
+            provider.GetRequiredService<AppointmentRepository>());
+        services.AddScoped<MedicalRecordRepository>();
+        services.AddScoped<IMedicalRecordRepository>(provider =>
+            provider.GetRequiredService<MedicalRecordRepository>());
+        services.AddScoped<IMedicalRecordQueries>(provider =>
+            provider.GetRequiredService<MedicalRecordRepository>());
     }
 }

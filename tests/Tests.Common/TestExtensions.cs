@@ -9,10 +9,20 @@ using Microsoft.Extensions.Options;
 
 namespace Tests.Common;
 
-public static class TestExtensions
+public class TestAuthOptions : AuthenticationSchemeOptions
 {
-    public static WebApplicationFactory<Program> WithWebHostBuilderMock(
-        this IntegrationTestWebFactory factory)
+    public string Role { get; set; } = "Admin";
+    public string Email { get; set; } = "test@example.com";
+    public string UserId { get; set; } = "test-user";
+}
+
+public static class TestAuthExtensions
+{
+    public static WebApplicationFactory<Program> WithTestAuth(
+        this IntegrationTestWebFactory factory,
+        string role = "Admin",
+        string email = "test@example.com",
+        string userId = "test-user")
     {
         return factory.WithWebHostBuilder(builder =>
         {
@@ -20,24 +30,35 @@ public static class TestExtensions
             {
                 services
                     .AddAuthentication(defaultScheme: TestAuthHandler.SchemeName)
-                    .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
-                        TestAuthHandler.SchemeName, _ => { });
+                    .AddScheme<TestAuthOptions, TestAuthHandler>(
+                        TestAuthHandler.SchemeName,
+                        options =>
+                        {
+                            options.Role = role;
+                            options.Email = email;
+                            options.UserId = userId;
+                        });
             });
         });
     }
 }
 
 public class TestAuthHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    IOptionsMonitor<TestAuthOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    : AuthenticationHandler<TestAuthOptions>(options, logger, encoder)
 {
     public const string SchemeName = "TestScheme";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var claims = new[] { new Claim(ClaimTypes.Role, "admin") };
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.Role, Options.Role),
+            new Claim("sub", Options.UserId),
+            new Claim("email", Options.Email)
+        };
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, SchemeName);

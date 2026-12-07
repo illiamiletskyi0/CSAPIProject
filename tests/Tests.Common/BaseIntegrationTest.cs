@@ -17,19 +17,22 @@ public abstract class BaseIntegrationTest :
             Converters = { new JsonStringEnumConverter() }
         };
 
+    protected readonly IntegrationTestWebFactory Factory;
     protected readonly ApplicationDbContext Context;
     protected readonly HttpClient Client;
 
     protected BaseIntegrationTest(IntegrationTestWebFactory factory)
     {
+        Factory = factory;
         var scope = factory.Services.CreateScope();
         Context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        Client = factory.WithWebHostBuilderMock()
+        Client = factory
+            .WithTestAuth()
             .CreateClient(new WebApplicationFactoryClientOptions
             {
                 AllowAutoRedirect = false
             });
         Client.DefaultRequestHeaders.Authorization = new
-            AuthenticationHeaderValue(scheme: "TestScheme");
+            AuthenticationHeaderValue(scheme: TestAuthHandler.SchemeName);
     }
 }

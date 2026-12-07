@@ -1,0 +1,2223 @@
+{
+  "info": {
+    "_postman_id": "7d2d6d3e-6f6c-4a8c-9f4f-5d2a0b1c9e11",
+    "name": "Vet Clinic API",
+    "description": "Manual API checks for the veterinary clinic backend. Set authToken to a Clerk JWT; all requests use Bearer authentication. Requests are grouped by resource. Skip the Delete requests during a full demo run; running an entire folder that contains Delete removes data needed by later folders. The Images folder expects postman/sample.png as the upload file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5080",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ownerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "veterinarianId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentDate",
+      "value": "2026-12-20T10:00:00Z",
+      "type": "string"
+    },
+    {
+      "key": "petId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "petTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "attachmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkApiBaseUrl",
+      "value": "https://api.clerk.com/v1",
+      "type": "string"
+    },
+    {
+      "key": "clerkSecretKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clerkTemplateName",
+      "value": "vet-clinic",
+      "type": "string"
+    },
+    {
+      "key": "clerkRole",
+      "value": "Admin",
+      "type": "string"
+    },
+    {
+      "key": "medicalRecordId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Clerk Setup",
+      "description": "Run these requests in order. Set clerkSecretKey (Clerk Secret Key), clerkEmail (Clerk user email), clerkRole (Admin/Manager/Veterinarian/Receptionist) and clerkTemplateName. The last request verifies that authToken works against the API.",
+      "item": [
+        {
+          "name": "Find User by Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const users = pm.response.json();",
+                  "pm.test('User found by email', function () {",
+                  "    pm.expect(users).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (users.length > 0) {",
+                  "    pm.collectionVariables.set('clerkUserId', users[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/users?email_address={{clerkEmail}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set User Role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const user = pm.response.json();",
+                  "pm.test('Role is stored in public metadata', function () {",
+                  "    pm.expect(user.public_metadata.role).to.eql(pm.collectionVariables.get('clerkRole'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/users/{{clerkUserId}}/metadata",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{clerkUserId}}",
+                "metadata"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"public_metadata\": {\n    \"role\": \"{{clerkRole}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "List Sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sessions = pm.response.json().data;",
+                  "pm.test('Session found', function () {",
+                  "    pm.expect(sessions).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (sessions.length > 0) {",
+                  "    const active = sessions.find(function (session) {",
+                  "        return session.status === 'active';",
+                  "    });",
+                  "    pm.collectionVariables.set('clerkSessionId', (active || sessions[0]).id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions?user_id={{clerkUserId}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Active Sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sessions = pm.response.json().data;",
+                  "pm.test('Active session found', function () {",
+                  "    pm.expect(sessions).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "if (sessions.length > 0) {",
+                  "    pm.collectionVariables.set('clerkSessionId', sessions[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions?user_id={{clerkUserId}}&status=active",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Token from Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const token = pm.response.json().jwt;",
+                  "pm.test('JWT was generated', function () {",
+                  "    pm.expect(token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('authToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{clerkApiBaseUrl}}/sessions/{{clerkSessionId}}/tokens/{{clerkTemplateName}}",
+              "host": [
+                "{{clerkApiBaseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{clerkSessionId}}",
+                "tokens",
+                "{{clerkTemplateName}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clerkSecretKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expires_in_seconds\": 3600\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify API Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pet Categories",
+      "item": [
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('categoryId', body.id);",
+                  "pm.collectionVariables.set('categoryName', body.name);",
+                  "pm.test('Category has an id and a name', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.name).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vaccinated {{$timestamp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet-categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Category by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('Category id matches the saved id', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('categoryId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pet-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet-categories",
+                "{{categoryId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pet-categories?name=Vaccinated&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet-categories"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Vaccinated"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('categoryName', body.name);",
+                  "pm.test('Category name was updated', function () {",
+                  "    pm.expect(body.name).to.include('Updated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vaccinated Updated {{$timestamp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet-categories",
+                "{{categoryId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('categoryId', '');",
+                  "pm.collectionVariables.set('categoryName', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pet-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet-categories",
+                "{{categoryId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owners",
+      "item": [
+        {
+          "name": "Create Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', body.id);",
+                  "pm.test('Owner has an id and the expected full name', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.fullName).to.include('John Doe');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe {{$timestamp}}\",\n  \"phone\": \"+38050{{$randomInt}}\",\n  \"email\": \"john.{{$timestamp}}@example.com\",\n  \"address\": \"Kyiv, Main Street 1\",\n  \"notes\": \"Postman test owner\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/owners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Owner by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('Owner id matches the saved id', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('ownerId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/{{ownerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "{{ownerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Owners",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners?fullName=John&phone=38050&email=example.com&address=Kyiv&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners"
+              ],
+              "query": [
+                {
+                  "key": "fullName",
+                  "value": "John"
+                },
+                {
+                  "key": "phone",
+                  "value": "38050"
+                },
+                {
+                  "key": "email",
+                  "value": "example.com"
+                },
+                {
+                  "key": "address",
+                  "value": "Kyiv"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('Owner was updated', function () {",
+                  "    pm.expect(body.address).to.include('Updated');",
+                  "    pm.expect(body.updatedAt).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe Updated {{$timestamp}}\",\n  \"phone\": \"+38050{{$randomInt}}\",\n  \"email\": \"john.updated.{{$timestamp}}@example.com\",\n  \"address\": \"Kyiv, Updated Street 2\",\n  \"notes\": \"Updated by Postman\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/owners/{{ownerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "{{ownerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('ownerId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/{{ownerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "{{ownerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Owner Profile\",\n  \"phone\": \"+380501112233\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from the owner account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update My Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.test('Owner was updated', function () {",
+                  "    pm.expect(owner.address).to.include('Updated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Owner Profile Updated\",\n  \"phone\": \"+380501112244\",\n  \"address\": \"Kyiv, Updated Street 2\",\n  \"notes\": \"Updated from the owner account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Claim Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const owner = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/me/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "me",
+                "claim"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Veterinarians",
+      "item": [
+        {
+          "name": "Create Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const veterinarian = pm.response.json();",
+                  "pm.collectionVariables.set('veterinarianId', veterinarian.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. New Vet\",\n  \"phone\": \"+380501112233\",\n  \"email\": \"new.vet@example.com\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Veterinarian by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Veterinarians",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians?fullName=New&phone=380501112233&email=example.com&address=Kyiv&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians"
+              ],
+              "query": [
+                {
+                  "key": "fullName",
+                  "value": "New"
+                },
+                {
+                  "key": "phone",
+                  "value": "380501112233"
+                },
+                {
+                  "key": "email",
+                  "value": "example.com"
+                },
+                {
+                  "key": "address",
+                  "value": "Kyiv"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Updated Vet\",\n  \"phone\": \"+380501112244\",\n  \"email\": \"new.vet@example.com\",\n  \"address\": \"Kyiv, Updated Street\",\n  \"notes\": \"Updated from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('veterinarianId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/{{veterinarianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "{{veterinarianId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const veterinarian = pm.response.json();",
+                  "pm.collectionVariables.set('veterinarianId', veterinarian.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Owner Vet\",\n  \"phone\": \"+380501112255\",\n  \"address\": \"Kyiv\",\n  \"notes\": \"Created from the veterinarian account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update My Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Owner Vet Updated\",\n  \"phone\": \"+380501112266\",\n  \"address\": \"Kyiv, Updated Street\",\n  \"notes\": \"Updated from the veterinarian account\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Claim Veterinarian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veterinarians/me/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veterinarians",
+                "me",
+                "claim"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pets",
+      "item": [
+        {
+          "name": "Create Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('petId', body.id);",
+                  "pm.collectionVariables.set('petTitle', body.title);",
+                  "pm.test('Pet was created with a generated title and category', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.title).to.match(/^PET-/);",
+                  "    pm.expect(body.categories).to.be.an('array').with.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-{{$timestamp}}\",\n  \"description\": \"Friendly and playful dog\",\n  \"name\": \"Fluffy {{$timestamp}}\",\n  \"species\": \"Dog\",\n  \"ageYears\": 3,\n  \"categoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"attributes\": {\n    \"breed\": \"Labrador\",\n    \"weightKg\": 12.5,\n    \"allergies\": null\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Pet by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('Pet id matches the saved id', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('petId'));",
+                  "});",
+                  "pm.test('Pet details include attributes and categories', function () {",
+                  "    pm.expect(body.attributes).to.be.an('object');",
+                  "    pm.expect(body.categories).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Pets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Pets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array of dogs', function () {",
+                  "    const pets = pm.response.json();",
+                  "    pm.expect(pets).to.be.an('array');",
+                  "    pets.forEach(function (pet) {",
+                  "        pm.expect(pet.species).to.eql('Dog');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"microchipId\": \"MC-\",\n  \"name\": \"Fluffy\",\n  \"species\": \"Dog\",\n  \"ageYearsFrom\": 1,\n  \"ageYearsTo\": 10,\n  \"createdAtFrom\": \"2026-12-01T00:00:00Z\",\n  \"createdAtTo\": \"2026-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pets/filter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "filter"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('petTitle', body.title);",
+                  "pm.test('Pet was updated', function () {",
+                  "    pm.expect(body.title).to.include('PET-UPDATED-');",
+                  "    pm.expect(body.ageYears).to.eql(4);",
+                  "    pm.expect(body.updatedAt).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"{{ownerId}}\",\n  \"microchipId\": \"MC-UPDATED-{{$timestamp}}\",\n  \"description\": \"Updated description for the pet\",\n  \"name\": \"Fluffy Updated\",\n  \"species\": \"Dog\",\n  \"ageYears\": 4,\n  \"categoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"attributes\": {\n    \"breed\": \"Labrador Retriever\",\n    \"weightKg\": 13.5,\n    \"allergies\": \"None\"\n  },\n  \"title\": \"PET-UPDATED-{{$timestamp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('petId', '');",
+                  "pm.collectionVariables.set('petTitle', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "Create Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const appointment = pm.response.json();",
+                  "pm.collectionVariables.set('appointmentId', appointment.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"petId\": \"{{petId}}\",\n  \"veterinarianId\": \"{{veterinarianId}}\",\n  \"scheduledAt\": \"{{appointmentDate}}\",\n  \"durationMinutes\": 30,\n  \"reason\": \"Postman appointment\",\n  \"notes\": \"Created from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Appointment by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Appointments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments?petId={{petId}}&veterinarianId={{veterinarianId}}&status=Scheduled&scheduledAtFrom=2026-12-20T00:00:00Z&scheduledAtTo=2026-12-20T23:59:59Z&durationMinutes=30&reason=Postman&createdAtFrom=2026-12-01T00:00:00Z&createdAtTo=2026-12-31T23:59:59Z&updatedAtFrom=2026-12-01T00:00:00Z&updatedAtTo=2026-12-31T23:59:59Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "petId",
+                  "value": "{{petId}}"
+                },
+                {
+                  "key": "veterinarianId",
+                  "value": "{{veterinarianId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "Scheduled"
+                },
+                {
+                  "key": "scheduledAtFrom",
+                  "value": "2026-12-20T00:00:00Z"
+                },
+                {
+                  "key": "scheduledAtTo",
+                  "value": "2026-12-20T23:59:59Z"
+                },
+                {
+                  "key": "durationMinutes",
+                  "value": "30"
+                },
+                {
+                  "key": "reason",
+                  "value": "Postman"
+                },
+                {
+                  "key": "createdAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "createdAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                },
+                {
+                  "key": "updatedAtFrom",
+                  "value": "2026-12-01T00:00:00Z"
+                },
+                {
+                  "key": "updatedAtTo",
+                  "value": "2026-12-31T23:59:59Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"petId\": \"{{petId}}\",\n  \"veterinarianId\": \"{{veterinarianId}}\",\n  \"scheduledAt\": \"{{appointmentDate}}\",\n  \"durationMinutes\": 45,\n  \"reason\": \"Updated appointment\",\n  \"notes\": \"Updated from Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Change Appointment Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/{{appointmentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointmentId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Completed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('appointmentId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Medical Records",
+      "item": [
+        {
+          "name": "Create Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const medicalRecord = pm.response.json();",
+                  "pm.collectionVariables.set('medicalRecordId', medicalRecord.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}/medical-records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}",
+                "medical-records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"veterinarianId\": \"{{veterinarianId}}\",\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"type\": \"Vaccination\",\n  \"title\": \"Annual vaccination\",\n  \"description\": \"Rabies and distemper booster.\",\n  \"recordedAt\": \"2026-12-20T10:30:00Z\",\n  \"nextDueAt\": \"2027-12-20T10:30:00Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Medical Records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records?petId={{petId}}&type=Vaccination",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records"
+              ],
+              "query": [
+                {
+                  "key": "petId",
+                  "value": "{{petId}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Vaccination"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Medical Record by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const medicalRecord = pm.response.json();",
+                  "pm.test('Medical record id matches the saved id', function () {",
+                  "    pm.expect(medicalRecord.id).to.eql(pm.collectionVariables.get('medicalRecordId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Treatment\",\n  \"title\": \"Updated medical record\",\n  \"description\": \"Updated treatment description.\",\n  \"recordedAt\": \"2026-12-20T11:00:00Z\",\n  \"nextDueAt\": \"2027-01-20T11:00:00Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('medicalRecordId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medical-records/{{medicalRecordId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "medical-records",
+                "{{medicalRecordId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "item": [
+        {
+          "name": "Upload Pet Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('attachmentId', body.id);",
+                  "pm.test('Attachment was created for the pet', function () {",
+                  "    pm.expect(body.petId).to.eql(pm.collectionVariables.get('petId'));",
+                  "    pm.expect(body.contentType).to.eql('image/png');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "postman/sample.png",
+                  "description": "JPEG, PNG or WebP file up to 10 MiB"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}",
+                "images"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Pet Images",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Uploaded image is present', function () {",
+                  "    const images = pm.response.json();",
+                  "    const attachmentId = pm.collectionVariables.get('attachmentId');",
+                  "    pm.expect(images).to.be.an('array');",
+                  "    pm.expect(images.map(function (image) { return image.id; })).to.include(attachmentId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pets/{{petId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pets",
+                "{{petId}}",
+                "images"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Image is returned as PNG', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/images/{{attachmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "images",
+                "{{attachmentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('attachmentId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/images/{{attachmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "images",
+                "{{attachmentId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}

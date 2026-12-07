@@ -16,8 +16,12 @@ public class ValidationExceptionFilter : IExceptionFilter
             .GroupBy(x => x.PropertyName)
             .ToDictionary(x => x.Key, x => x.Select(e =>
                 e.ErrorMessage).ToArray());
-        context.Result = new BadRequestObjectResult(new
-            ValidationProblemDetails(errors));
+        context.Result = new BadRequestObjectResult(
+            new ValidationProblemDetails(errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "One or more validation errors occurred."
+            });
         context.ExceptionHandled = true;
     }
 }

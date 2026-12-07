@@ -67,6 +67,7 @@ $RECYCLE.BIN/
 *.p12
 .env
 .env.*
+!.env.example
 appsettings.*.local.json
 secrets.json
 launchSettings.json
