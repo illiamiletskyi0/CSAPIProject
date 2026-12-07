@@ -1,11 +1,12 @@
 # Vet Clinic API
 
-REST API for a single veterinary clinic, built with ASP.NET Core 10, Clean
-Architecture, MediatR, FluentValidation, LanguageExt and PostgreSQL.
+REST API built with ASP.NET Core 10, Clean Architecture, MediatR,
+FluentValidation, LanguageExt and PostgreSQL.
 
-The API manages pets, their owners, pet categories (groups), category links,
-medical attributes and pet images. Pet images are stored in Backblaze B2. A
-notification is sent by email after a pet is created.
+Chosen theme: a single veterinary clinic. The API manages pets, their owners,
+veterinarians, appointments, pet categories (groups), category links, medical
+attributes and pet images. Pet images are stored in Backblaze B2. A notification
+is sent by email after a pet is created.
 
 ## Theme and role mapping
 
@@ -253,7 +254,7 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `PUT` | `/owners/{id}` | Update an owner (admin/manager/receptionist) |
 | `DELETE` | `/owners/{id}` | Delete an owner without pets (admin/manager/receptionist) |
 | `POST` | `/appointments` | Create an appointment (admin/manager/receptionist) |
-| `GET` | `/appointments` | Light appointment list, scoped by role |
+| `GET` | `/appointments` | Light appointment list with query filters, scoped by role |
 | `GET` | `/appointments/{id}` | Full appointment details, scoped by role |
 | `PUT` | `/appointments/{id}` | Update a scheduled appointment (admin/manager/receptionist) |
 | `PATCH` | `/appointments/{id}/status` | Change appointment status |
@@ -269,6 +270,39 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `GET` | `/images/{id}` | Download an image |
 | `DELETE` | `/images/{id}` | Delete an image |
 
+### Query filters
+
+`GET /pet-categories`:
+
+- `name` (case-insensitive partial match);
+- `createdAtFrom`, `createdAtTo`.
+
+`GET /owners` and `GET /veterinarians`:
+
+- `fullName`, `phone`, `email`, `address` (case-insensitive partial matches);
+- `createdAtFrom`, `createdAtTo`;
+- `updatedAtFrom`, `updatedAtTo`.
+
+`GET /appointments` filters are listed in [Appointments](#appointments).
+
+`POST /pets/filter` accepts `microchipId`, `name`, `species`, `ageYearsFrom`,
+`ageYearsTo`, `isVaccinated`, `createdAtFrom` and `createdAtTo`.
+
+Date bounds are inclusive UTC values.
+
+### Validation
+
+- Category name: required, max 255 characters, unique.
+- Pet title: generated when omitted; when supplied, 3–255 characters and
+  unique.
+- Pet description: required, 3–500 characters.
+- Pet microchip id: required, 3–255 characters, unique.
+- Pet category ids: required and non-empty.
+- Owner and veterinarian email values are unique when present.
+- Any id in a route or request body must be non-empty; `Guid.Empty` is rejected
+  with `400 Bad Request`.
+- Uniqueness is checked in command handlers and returned as `409 Conflict`.
+
 ### Status codes
 
 | Situation | Status |
@@ -277,9 +311,13 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | Successful create | `201 Created` |
 | Successful delete | `204 No Content` |
 | Validation failure | `400 Bad Request` (`ValidationProblemDetails`) |
-| Missing pet, owner, category or image | `404 Not Found` |
-| Duplicate name/title/microchip or category in use | `409 Conflict` |
+| Authenticated but missing the required role | `403 Forbidden` |
+| Missing pet, owner, veterinarian, category, appointment, image or profile | `404 Not Found` |
+| Duplicate name/title/microchip/email, category in use, owner has pets, appointment overlap or invalid status transition | `409 Conflict` |
 | Unexpected infrastructure failure | `500 Internal Server Error` |
+
+Reads outside the caller's ownership scope return `404 Not Found` rather than
+`403` so their existence is not leaked.
 
 Uniqueness is checked in the command handlers. Pet title uniqueness is also
 enforced by a database unique index. The pet update command runs inside a
@@ -389,7 +427,9 @@ The integration suite:
 - covers all required PDF scenarios: category CRUD, owner CRUD, pet CRUD,
   category-link synchronization, attributes persistence, cascade delete,
   image upload/download/delete, notification, validation, CORS, authentication
-  and role checks.
+  and role checks;
+- also covers veterinarian and appointment management, owner/veterinarian
+  linking, list filters and role-scoped access.
 
 The suite currently contains 185 integration tests.
 
@@ -410,7 +450,7 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
 2. Fill the Clerk Setup variables:
    - `clerkSecretKey` - Clerk Secret Key;
    - `clerkEmail` - email of the Clerk user to test;
-   - `clerkRole` - `Admin`, `Veterinarian`, `Receptionist` or `Staff`;
+   - `clerkRole` - `Admin`, `Manager`, `Veterinarian` or `Receptionist`;
    - `clerkTemplateName` - name of the Clerk JWT template, default
      `vet-clinic`.
 3. Run the **Clerk Setup** folder in order:
@@ -428,14 +468,20 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
    setup folder.
 4. For the image upload request, select `postman/sample.png` if Postman does not
    resolve the bundled path automatically.
-5. Requests are grouped by resource: Pet Categories, Owners, Pets and Images.
-   Each folder contains create, read, update and delete requests; delete
-   requests are last in their folder.
+5. Requests are grouped by resource: Pet Categories, Owners, Veterinarians,
+   Pets, Appointments and Images. Most folders contain create, read, update and
+   delete requests. Owners and Veterinarians also contain self-service
+   requests; Images contains upload, list, download and delete.
 
-The collection stores created ids in collection variables. If you run the whole
-collection from top to bottom, run the delete requests manually at the end, or
-run folders individually, because deleting a category or owner in an earlier
-folder removes data needed by later requests.
+The collection stores created ids in collection variables. When starting from
+an empty database, run Create Category, Create Owner, Create Veterinarian and
+Create Pet before Create Appointment.
+
+The delete requests remove the data created in their folder. For a full demo
+run, skip the Delete requests until the end, or run only the create/read/update
+requests individually. Running an entire folder that contains Delete will
+remove data needed by later folders. List requests contain example filter
+values; clear or uncheck a parameter to remove it.
 
 `clerkSecretKey` is sensitive. Keep it in Postman variables only; do not commit
 it to the repository or put it in `appsettings.json`.
