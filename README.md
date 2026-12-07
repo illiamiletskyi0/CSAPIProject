@@ -1,4 +1,4 @@
-# Vet Clinic API
+# VetClinic API
 
 REST API built with ASP.NET Core 10, Clean Architecture, MediatR,
 FluentValidation, LanguageExt and PostgreSQL.
@@ -444,13 +444,13 @@ double.
 Requirements: .NET 10 SDK and Docker. No local PostgreSQL instance is needed.
 
 ```bash
-dotnet test Lab1.slnx
+dotnet test VetClinic.slnx
 ```
 
 If Docker is exposed through a non-default socket:
 
 ```bash
-DOCKER_HOST=unix:///var/run/docker.sock dotnet test Lab1.slnx
+DOCKER_HOST=unix:///var/run/docker.sock dotnet test VetClinic.slnx
 ```
 
 The integration suite:
