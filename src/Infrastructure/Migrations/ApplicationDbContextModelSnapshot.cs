@@ -127,6 +127,78 @@ namespace Infrastructure.Migrations
                     b.ToTable("attachments", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.MedicalRecords.MedicalRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime?>("NextDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_due_at");
+
+                    b.Property<Guid>("PetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pet_id");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VeterinarianId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("veterinarian_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_medical_records");
+
+                    b.HasIndex("AppointmentId")
+                        .HasDatabaseName("ix_medical_records_appointment_id");
+
+                    b.HasIndex("PetId")
+                        .HasDatabaseName("ix_medical_records_pet_id");
+
+                    b.HasIndex("RecordedAt")
+                        .HasDatabaseName("ix_medical_records_recorded_at");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_medical_records_type");
+
+                    b.HasIndex("VeterinarianId")
+                        .HasDatabaseName("ix_medical_records_veterinarian_id");
+
+                    b.ToTable("medical_records", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Owners.Owner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -234,10 +306,6 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("varchar(500)")
                         .HasColumnName("description");
-
-                    b.Property<bool>("IsVaccinated")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_vaccinated");
 
                     b.Property<string>("MicrochipId")
                         .IsRequired()
@@ -396,6 +464,35 @@ namespace Infrastructure.Migrations
                     b.Navigation("Pet");
                 });
 
+            modelBuilder.Entity("Domain.MedicalRecords.MedicalRecord", b =>
+                {
+                    b.HasOne("Domain.Appointments.Appointment", "Appointment")
+                        .WithMany("MedicalRecords")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_medical_records_appointments_appointment_id");
+
+                    b.HasOne("Domain.Pets.Pet", "Pet")
+                        .WithMany("MedicalRecords")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_medical_records_pets_pet_id");
+
+                    b.HasOne("Domain.Veterinarians.Veterinarian", "Veterinarian")
+                        .WithMany("MedicalRecords")
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_medical_records_veterinarians_veterinarian_id");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("Veterinarian");
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.HasOne("Domain.Owners.Owner", "Owner")
@@ -458,11 +555,23 @@ namespace Infrastructure.Migrations
                     b.Navigation("PetCategory");
                 });
 
+            modelBuilder.Entity("Domain.Appointments.Appointment", b =>
+                {
+                    b.Navigation("MedicalRecords");
+                });
+
             modelBuilder.Entity("Domain.Pets.Pet", b =>
                 {
                     b.Navigation("Attachments");
 
                     b.Navigation("CategoryLinks");
+
+                    b.Navigation("MedicalRecords");
+                });
+
+            modelBuilder.Entity("Domain.Veterinarians.Veterinarian", b =>
+                {
+                    b.Navigation("MedicalRecords");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,3 +1,4 @@
+using Domain.MedicalRecords;
 using Domain.Pets;
 using Domain.Veterinarians;
 
@@ -15,6 +16,7 @@ public class Appointment
     public AppointmentStatus Status { get; private set; }
     public string Reason { get; private set; } = string.Empty;
     public string? Notes { get; private set; }
+    public ICollection<MedicalRecord> MedicalRecords { get; private set; } = new List<MedicalRecord>();
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
     public DateTime EndsAt => ScheduledAt.AddMinutes(DurationMinutes);

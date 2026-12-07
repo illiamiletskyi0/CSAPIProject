@@ -43,6 +43,11 @@ public class VeterinarianEmailMissingException()
         VeterinarianId.Empty(),
         "The authenticated user does not have an email address.");
 
+public class VeterinarianHasMedicalRecordsException(VeterinarianId veterinarianId)
+    : VeterinarianException(
+        veterinarianId,
+        $"Veterinarian {veterinarianId} cannot be deleted because medical records reference them.");
+
 public class VeterinarianUnhandledException(
     VeterinarianId veterinarianId,
     Exception? innerException = null)

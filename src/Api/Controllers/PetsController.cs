@@ -71,7 +71,6 @@ public class PetsController(
             request.Species,
             request.AgeYearsFrom,
             request.AgeYearsTo,
-            request.IsVaccinated,
             request.CreatedAtFrom,
             request.CreatedAtTo,
             ownerId,
@@ -117,7 +116,6 @@ public class PetsController(
             Name = request.Name,
             Species = request.Species,
             AgeYears = request.AgeYears,
-            IsVaccinated = request.IsVaccinated,
             Attributes = request.Attributes ?? PetAttributes.Empty()
         };
 
@@ -148,7 +146,6 @@ public class PetsController(
             Name = request.Name,
             Species = request.Species,
             AgeYears = request.AgeYears,
-            IsVaccinated = request.IsVaccinated,
             Attributes = request.Attributes ?? PetAttributes.Empty()
         };
 

@@ -64,7 +64,6 @@ public record AppointmentsTestData(
             "First Appointment Pet",
             Species.Dog,
             3,
-            true,
             new PetAttributes("Labrador", 12.5m, null));
 
         var secondPet = Pet.New(
@@ -76,7 +75,6 @@ public record AppointmentsTestData(
             "Second Appointment Pet",
             Species.Cat,
             2,
-            false,
             new PetAttributes("British Shorthair", 4.2m, null));
 
         var baseTime = DateTime.UtcNow.Date.AddDays(2);

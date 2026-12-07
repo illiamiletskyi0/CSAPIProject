@@ -153,7 +153,6 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Client Pet",
             Species.Dog,
             1,
-            true,
             CategoryIds: [_category.Id.Value],
             Attributes: PetAttributes.Empty());
 
@@ -190,7 +189,6 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Updated Pet",
             Species.Dog,
             4,
-            true,
             CategoryIds: [_category.Id.Value],
             Attributes: new PetAttributes("Updated breed", 10m, null),
             Title: "PET-CLIENT-UPDATED");
@@ -232,7 +230,6 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "Other Pet",
             Species.Cat,
             3,
-            false,
             CategoryIds: [_category.Id.Value],
             Attributes: PetAttributes.Empty(),
             Title: "PET-CLIENT-OTHER");
@@ -314,7 +311,6 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "No Owner Pet",
             Species.Cat,
             1,
-            false,
             CategoryIds: [_category.Id.Value]);
 
         // Act

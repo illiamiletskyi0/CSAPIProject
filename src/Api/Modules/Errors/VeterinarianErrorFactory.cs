@@ -16,6 +16,7 @@ public static class VeterinarianErrorFactory
                 VeterinarianProfileNotFoundException => StatusCodes.Status404NotFound,
                 VeterinarianAlreadyExistsException => StatusCodes.Status409Conflict,
                 VeterinarianAlreadyLinkedException => StatusCodes.Status409Conflict,
+                VeterinarianHasMedicalRecordsException => StatusCodes.Status409Conflict,
                 VeterinarianEmailMissingException => StatusCodes.Status400BadRequest,
                 VeterinarianUnhandledException => StatusCodes.Status500InternalServerError,
                 _ => throw new NotImplementedException(

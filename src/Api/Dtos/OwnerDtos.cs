@@ -31,8 +31,7 @@ public record PetSummaryDto(
     string Title,
     string Name,
     Species Species,
-    int AgeYears,
-    bool IsVaccinated)
+    int AgeYears)
 {
     public static PetSummaryDto FromDomainModel(Pet pet)
         => new(
@@ -40,8 +39,7 @@ public record PetSummaryDto(
             pet.Title,
             pet.Name,
             pet.Species,
-            pet.AgeYears,
-            pet.IsVaccinated);
+            pet.AgeYears);
 }
 
 public record OwnerDetailsDto(

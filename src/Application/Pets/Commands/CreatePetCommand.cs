@@ -21,7 +21,6 @@ public record CreatePetCommand : IRequest<Either<PetException, Pet>>
     public required string Name { get; init; }
     public required Species Species { get; init; }
     public required int AgeYears { get; init; }
-    public required bool IsVaccinated { get; init; }
     public PetAttributes Attributes { get; init; } = PetAttributes.Empty();
 }
 
@@ -121,7 +120,6 @@ public class CreatePetCommandHandler(
                 request.Name,
                 request.Species,
                 request.AgeYears,
-                request.IsVaccinated,
                 request.Attributes);
 
             pet.SyncCategories(categories);

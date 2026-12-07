@@ -14,7 +14,6 @@ public interface IPetQueries
         Species? species,
         int? ageYearsFrom,
         int? ageYearsTo,
-        bool? isVaccinated,
         DateTime? createdAtFrom,
         DateTime? createdAtTo,
         OwnerId? ownerId,

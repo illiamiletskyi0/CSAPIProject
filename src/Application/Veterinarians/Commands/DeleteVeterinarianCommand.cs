@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Application.Veterinarians.Exceptions;
 using Domain.Veterinarians;
@@ -12,7 +13,8 @@ public record DeleteVeterinarianCommand : IRequest<Either<VeterinarianException,
 }
 
 public class DeleteVeterinarianCommandHandler(
-    IVeterinarianRepository veterinarianRepository)
+    IVeterinarianRepository veterinarianRepository,
+    IMedicalRecordQueries medicalRecordQueries)
     : IRequestHandler<DeleteVeterinarianCommand, Either<VeterinarianException, Veterinarian>>
 {
     public async Task<Either<VeterinarianException, Veterinarian>> Handle(
@@ -33,6 +35,13 @@ public class DeleteVeterinarianCommandHandler(
         Veterinarian veterinarian,
         CancellationToken cancellationToken)
     {
+        if (await medicalRecordQueries.AnyForVeterinarian(
+                veterinarian.Id,
+                cancellationToken))
+        {
+            return new VeterinarianHasMedicalRecordsException(veterinarian.Id);
+        }
+
         try
         {
             await veterinarianRepository.Delete(veterinarian, cancellationToken);

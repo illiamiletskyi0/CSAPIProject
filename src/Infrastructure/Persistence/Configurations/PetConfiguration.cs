@@ -58,9 +58,6 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
         builder.Property(x => x.AgeYears)
             .IsRequired();
 
-        builder.Property(x => x.IsVaccinated)
-            .IsRequired();
-
         builder.OwnsOne(x => x.Attributes, attributes =>
         {
             attributes.ToJson();

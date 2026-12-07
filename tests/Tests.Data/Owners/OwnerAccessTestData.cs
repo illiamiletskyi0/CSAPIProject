@@ -64,7 +64,6 @@ public record OwnerAccessTestData(
             "Fluffy",
             Species.Dog,
             3,
-            true,
             new PetAttributes("Labrador", 12.5m, null));
 
         var secondPet = Pet.New(
@@ -76,7 +75,6 @@ public record OwnerAccessTestData(
             "Whiskers",
             Species.Cat,
             2,
-            false,
             new PetAttributes("British Shorthair", 4.2m, null));
 
         var updatePet = Pet.New(
@@ -88,7 +86,6 @@ public record OwnerAccessTestData(
             "Update Pet",
             Species.Dog,
             2,
-            true,
             PetAttributes.Empty());
 
         var deletePet = Pet.New(
@@ -100,7 +97,6 @@ public record OwnerAccessTestData(
             "Delete Pet",
             Species.Dog,
             2,
-            true,
             PetAttributes.Empty());
 
         return new OwnerAccessTestData(

@@ -94,7 +94,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes);
 
@@ -114,7 +113,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.Name.Should().Be(request.Name);
         responseDto.Species.Should().Be(request.Species);
         responseDto.AgeYears.Should().Be(request.AgeYears);
-        responseDto.IsVaccinated.Should().Be(request.IsVaccinated);
         responseDto.Attributes.Should().Be(request.Attributes);
         responseDto.UpdatedAt.Should().BeNull();
 
@@ -131,7 +129,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPet.Name.Should().Be(request.Name);
         dbPet.Species.Should().Be(request.Species);
         dbPet.AgeYears.Should().Be(request.AgeYears);
-        dbPet.IsVaccinated.Should().Be(request.IsVaccinated);
         dbPet.Attributes.Should().Be(request.Attributes);
         dbPet.UpdatedAt.Should().BeNull();
     }
@@ -147,7 +144,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes);
 
@@ -180,7 +176,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes);
 
@@ -218,7 +213,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             "Fluffy",
             Species.Dog,
             3,
-            true,
             CategoryIds: _categoryIds,
             Attributes: new PetAttributes("Labrador", 12.5m, null),
             "PET-CUSTOM-0001");
@@ -247,7 +241,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Name,
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
-            _secondTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _secondTestPet.Attributes);
 
@@ -275,7 +268,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Name,
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
-            _secondTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _secondTestPet.Attributes,
             _secondTestPet.Title);
@@ -301,7 +293,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes,
             "ab");
@@ -325,7 +316,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             0,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes);
 
@@ -348,7 +338,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _thirdTestPet.Attributes,
             "PET-UPDATED-0001");
@@ -370,7 +359,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.Name.Should().Be(request.Name);
         responseDto.Species.Should().Be(request.Species);
         responseDto.AgeYears.Should().Be(request.AgeYears);
-        responseDto.IsVaccinated.Should().Be(request.IsVaccinated);
         responseDto.Attributes.Should().Be(request.Attributes);
         responseDto.UpdatedAt.Should().NotBeNull();
         responseDto.UpdatedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
@@ -387,7 +375,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPet.Name.Should().Be(request.Name);
         dbPet.Species.Should().Be(request.Species);
         dbPet.AgeYears.Should().Be(request.AgeYears);
-        dbPet.IsVaccinated.Should().Be(request.IsVaccinated);
         dbPet.Attributes.Should().Be(request.Attributes);
         dbPet.UpdatedAt.Should().NotBeNull();
         dbPet.UpdatedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
@@ -424,7 +411,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _thirdTestPet.Attributes,
             "PET-ROLLBACK-0001");
@@ -455,7 +441,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _thirdTestPet.Attributes);
 
@@ -485,7 +470,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: [_secondCategory.Id.Value],
             Attributes: _thirdTestPet.Attributes);
 
@@ -521,7 +505,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: [missingCategoryId],
             Attributes: _firstTestPet.Attributes);
 
@@ -546,7 +529,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: [],
             Attributes: _firstTestPet.Attributes);
 
@@ -570,7 +552,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: [missingCategoryId],
             Attributes: _thirdTestPet.Attributes);
 
@@ -597,7 +578,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Name,
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
-            _firstTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _firstTestPet.Attributes);
 
@@ -616,7 +596,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         unchangedPet.Name.Should().Be(_firstTestPet.Name);
         unchangedPet.Species.Should().Be(_firstTestPet.Species);
         unchangedPet.AgeYears.Should().Be(_firstTestPet.AgeYears);
-        unchangedPet.IsVaccinated.Should().Be(_firstTestPet.IsVaccinated);
         unchangedPet.Attributes.Should().Be(_firstTestPet.Attributes);
         unchangedPet.UpdatedAt.Should().BeNull();
 
@@ -626,7 +605,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         unchangedUpdatedPet.Name.Should().Be(_secondTestPet.Name);
         unchangedUpdatedPet.Species.Should().Be(_secondTestPet.Species);
         unchangedUpdatedPet.AgeYears.Should().Be(_secondTestPet.AgeYears);
-        unchangedUpdatedPet.IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         unchangedUpdatedPet.Attributes.Should().Be(_secondTestPet.Attributes);
         unchangedUpdatedPet.UpdatedAt.Should().BeNull();
     }
@@ -645,7 +623,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _thirdTestPet.Attributes,
             _firstTestPet.Title);
@@ -672,7 +649,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Name,
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
-            _thirdTestPet.IsVaccinated,
             CategoryIds: _categoryIds,
             Attributes: _thirdTestPet.Attributes);
 
@@ -690,7 +666,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPets[0].Name.Should().Be(_secondTestPet.Name);
         dbPets[0].Species.Should().Be(_secondTestPet.Species);
         dbPets[0].AgeYears.Should().Be(_secondTestPet.AgeYears);
-        dbPets[0].IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         dbPets[0].Attributes.Should().Be(_secondTestPet.Attributes);
         dbPets[0].UpdatedAt.Should().BeNull();
     }
@@ -727,7 +702,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPet.Name.Should().Be(_secondTestPet.Name);
         dbPet.Species.Should().Be(_secondTestPet.Species);
         dbPet.AgeYears.Should().Be(_secondTestPet.AgeYears);
-        dbPet.IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         dbPet.Attributes.Should().Be(_secondTestPet.Attributes);
         dbPet.UpdatedAt.Should().BeNull();
     }
@@ -756,7 +730,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         firstDto.Name.Should().Be(_firstTestPet.Name);
         firstDto.Species.Should().Be(_firstTestPet.Species);
         firstDto.AgeYears.Should().Be(_firstTestPet.AgeYears);
-        firstDto.IsVaccinated.Should().Be(_firstTestPet.IsVaccinated);
         firstDto.Attributes.Should().Be(_firstTestPet.Attributes);
         firstDto.UpdatedAt.Should().BeNull();
 
@@ -767,7 +740,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         secondDto.Name.Should().Be(_secondTestPet.Name);
         secondDto.Species.Should().Be(_secondTestPet.Species);
         secondDto.AgeYears.Should().Be(_secondTestPet.AgeYears);
-        secondDto.IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         secondDto.Attributes.Should().Be(_secondTestPet.Attributes);
         secondDto.UpdatedAt.Should().BeNull();
     }
@@ -810,7 +782,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         responseDto.Name.Should().Be(_secondTestPet.Name);
         responseDto.Species.Should().Be(_secondTestPet.Species);
         responseDto.AgeYears.Should().Be(_secondTestPet.AgeYears);
-        responseDto.IsVaccinated.Should().Be(_secondTestPet.IsVaccinated);
         responseDto.Attributes.Should().Be(_secondTestPet.Attributes);
         responseDto.UpdatedAt.Should().BeNull();
     }
@@ -968,28 +939,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         filteredDtos.Should().OnlyContain(x => x.AgeYears >= 2 && x.AgeYears <= 3);
     }
 
-    [Fact]
-    public async Task ShouldFilterPetsByIsVaccinated()
-    {
-        // Arrange
-        await Context.Pets.AddAsync(_firstTestPet);
-        await Context.SaveChangesAsync();
-        Context.ChangeTracker.Clear();
-
-        var request = new SearchPetDto(IsVaccinated: false);
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_filterRoute, request, JsonOptions);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var responseDtos = await response.Content.ReadFromJsonAsync<List<PetDto>>(JsonOptions);
-        responseDtos.Should().NotBeNull();
-        var filteredDtos = responseDtos!;
-        filteredDtos.Should().ContainSingle();
-        filteredDtos.Should().OnlyContain(x => !x.IsVaccinated);
-    }
 
     [Fact]
     public async Task ShouldFilterPetsByCreatedAtFrom()

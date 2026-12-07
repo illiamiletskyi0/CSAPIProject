@@ -39,7 +39,6 @@ public record AppointmentPetDto(
     string Name,
     Species Species,
     int AgeYears,
-    bool IsVaccinated,
     PetAttributes Attributes,
     DateTime CreatedAt,
     DateTime? UpdatedAt)
@@ -54,7 +53,6 @@ public record AppointmentPetDto(
             pet.Name,
             pet.Species,
             pet.AgeYears,
-            pet.IsVaccinated,
             pet.Attributes,
             pet.CreatedAt,
             pet.UpdatedAt);

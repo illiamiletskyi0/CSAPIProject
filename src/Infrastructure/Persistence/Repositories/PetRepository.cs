@@ -25,7 +25,6 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         Species? species,
         int? ageYearsFrom,
         int? ageYearsTo,
-        bool? isVaccinated,
         DateTime? createdAtFrom,
         DateTime? createdAtTo,
         OwnerId? ownerId,
@@ -62,11 +61,6 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
         if (ageYearsTo is not null)
         {
             query = query.Where(x => x.AgeYears <= ageYearsTo);
-        }
-
-        if (isVaccinated is not null)
-        {
-            query = query.Where(x => x.IsVaccinated == isVaccinated);
         }
 
         if (createdAtFrom is not null)

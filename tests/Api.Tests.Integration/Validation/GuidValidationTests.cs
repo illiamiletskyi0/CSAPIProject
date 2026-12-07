@@ -42,7 +42,6 @@ public class GuidValidationTests : BaseIntegrationTest
             "Fluffy",
             Species.Dog,
             0,
-            true,
             CategoryIds: [Guid.NewGuid()]);
 
         // Act
@@ -72,7 +71,6 @@ public class GuidValidationTests : BaseIntegrationTest
             "Fluffy",
             Species.Dog,
             1,
-            true,
             CategoryIds: [Guid.NewGuid()],
             Title: title);
 

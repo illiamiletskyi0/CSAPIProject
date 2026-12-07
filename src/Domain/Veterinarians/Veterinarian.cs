@@ -1,3 +1,5 @@
+using Domain.MedicalRecords;
+
 namespace Domain.Veterinarians;
 
 public class Veterinarian
@@ -9,6 +11,7 @@ public class Veterinarian
     public string? ExternalUserId { get; private set; }
     public string? Address { get; private set; }
     public string? Notes { get; private set; }
+    public ICollection<MedicalRecord> MedicalRecords { get; private set; } = new List<MedicalRecord>();
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 

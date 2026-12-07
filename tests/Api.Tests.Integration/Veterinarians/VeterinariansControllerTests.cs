@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos;
+using Domain.MedicalRecords;
+using Domain.Owners;
+using Domain.Pets;
 using Domain.Veterinarians;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +41,15 @@ public class VeterinariansControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task DisposeAsync()
     {
         Context.ChangeTracker.Clear();
+        Context.MedicalRecords.RemoveRange(Context.MedicalRecords);
+        await Context.SaveChangesAsync();
+
+        Context.Pets.RemoveRange(Context.Pets);
+        await Context.SaveChangesAsync();
+
+        Context.Owners.RemoveRange(Context.Owners);
+        await Context.SaveChangesAsync();
+
         Context.Veterinarians.RemoveRange(Context.Veterinarians);
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -204,6 +216,56 @@ public class VeterinariansControllerTests : BaseIntegrationTest, IAsyncLifetime
             .AsNoTracking()
             .AnyAsync(x => x.Id == _thirdVeterinarian.Id);
         exists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ShouldNotDeleteVeterinarianWithMedicalRecords()
+    {
+        // Arrange
+        var owner = Owner.New(
+            OwnerId.New(),
+            "Vet Delete Owner",
+            "+380501113333",
+            "vet.delete.owner@example.com",
+            "Kyiv");
+        var pet = Pet.New(
+            PetId.New(),
+            "PET-VET-DELETE-0001",
+            owner.Id,
+            "930000000000001",
+            "Pet for vet delete test",
+            "Vet Delete Pet",
+            Species.Dog,
+            2,
+            PetAttributes.Empty());
+        var medicalRecord = MedicalRecord.New(
+            MedicalRecordId.New(),
+            pet.Id,
+            null,
+            _firstVeterinarian.Id,
+            MedicalRecordType.General,
+            "Existing medical record",
+            "This record blocks veterinarian deletion.",
+            DateTime.UtcNow.AddMinutes(-5));
+
+        await Context.Owners.AddAsync(owner);
+        await Context.Pets.AddAsync(pet);
+        await Context.MedicalRecords.AddAsync(medicalRecord);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var route = $"{_route}/{_firstVeterinarian.Id.Value}";
+
+        // Act
+        var response = await Client.DeleteAsync(route);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var exists = await Context.Veterinarians
+            .AsNoTracking()
+            .AnyAsync(x => x.Id == _firstVeterinarian.Id);
+        exists.Should().BeTrue();
     }
 
     [Fact]

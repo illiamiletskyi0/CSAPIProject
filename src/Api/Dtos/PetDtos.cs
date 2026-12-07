@@ -22,7 +22,6 @@ public record PetDto(
     string Name,
     Species Species,
     int AgeYears,
-    bool IsVaccinated,
     PetAttributes Attributes,
     DateTime CreatedAt,
     DateTime? UpdatedAt)
@@ -45,7 +44,6 @@ public record PetDto(
             pet.Name,
             pet.Species,
             pet.AgeYears,
-            pet.IsVaccinated,
             pet.Attributes,
             pet.CreatedAt,
             pet.UpdatedAt);
@@ -63,7 +61,6 @@ public record PetDetailsDto(
     string Name,
     Species Species,
     int AgeYears,
-    bool IsVaccinated,
     PetAttributes Attributes,
     DateTime CreatedAt,
     DateTime? UpdatedAt)
@@ -90,7 +87,6 @@ public record PetDetailsDto(
             pet.Name,
             pet.Species,
             pet.AgeYears,
-            pet.IsVaccinated,
             pet.Attributes,
             pet.CreatedAt,
             pet.UpdatedAt);
@@ -104,7 +100,6 @@ public record CreatePetDto(
     string Name,
     Species Species,
     int AgeYears,
-    bool IsVaccinated,
     IReadOnlyCollection<Guid> CategoryIds,
     PetAttributes? Attributes = null,
     string? Title = null);
@@ -116,7 +111,6 @@ public record UpdatePetDto(
     string Name,
     Species Species,
     int AgeYears,
-    bool IsVaccinated,
     IReadOnlyCollection<Guid> CategoryIds,
     PetAttributes? Attributes = null,
     string? Title = null);
@@ -127,6 +121,5 @@ public record SearchPetDto(
     Species? Species = null,
     int? AgeYearsFrom = null,
     int? AgeYearsTo = null,
-    bool? IsVaccinated = null,
     DateTime? CreatedAtFrom = null,
     DateTime? CreatedAtTo = null);

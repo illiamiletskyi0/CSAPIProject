@@ -14,7 +14,6 @@ public static class PetsTestData
         "Fluffy",
         Species.Dog,
         3,
-        true,
         new PetAttributes("Labrador", 12.5m, null));
 
     public static Pet SecondTestPet() => Pet.New(
@@ -26,7 +25,6 @@ public static class PetsTestData
         "Whiskers",
         Species.Cat,
         2,
-        false,
         new PetAttributes("British Shorthair", 4.2m, "Chicken"));
 
     public static Pet ThirdTestPet() => Pet.New(
@@ -38,6 +36,5 @@ public static class PetsTestData
         "Rex",
         Species.Dog,
         5,
-        true,
         new PetAttributes("German Shepherd", 28m, null));
 }

@@ -18,6 +18,5 @@ public class CreatePetCommandValidator : AbstractValidator<CreatePetCommand>
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
         RuleFor(x => x.Species).IsInEnum();
         RuleFor(x => x.AgeYears).InclusiveBetween(1, 100);
-        RuleFor(x => x.IsVaccinated).NotNull();
     }
 }
