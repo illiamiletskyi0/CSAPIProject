@@ -4,9 +4,9 @@ REST API built with ASP.NET Core 10, Clean Architecture, MediatR,
 FluentValidation, LanguageExt and PostgreSQL.
 
 Chosen theme: a single veterinary clinic. The API manages pets, their owners,
-veterinarians, appointments, pet categories (groups), category links, medical
-attributes and pet images. Pet images are stored in Backblaze B2. A notification
-is sent by email after a pet is created.
+veterinarians, appointments, medical records, pet categories (groups), category
+links, medical attributes and pet images. Pet images are stored in Backblaze B2.
+A notification is sent by email after a pet is created.
 
 ## Theme and role mapping
 
@@ -20,6 +20,7 @@ is sent by email after a pet is created.
 | Extra entity | `Owner` | `owners` | Pet owner; a pet belongs to one owner |
 | Extra entity | `Veterinarian` | `veterinarians` | Clinic veterinarian; optional Clerk link |
 | Extra entity | `Appointment` | `appointments` | Pet visit scheduled with a veterinarian |
+| Extra entity | `MedicalRecord` | `medical_records` | Pet medical history; optional appointment; `Vaccination` is a record type |
 
 A pet has many categories through `PetCategoryLink` and many attachments.
 Deleting a pet cascades to its links and attachments. Deleting a category that
@@ -259,9 +260,14 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `PUT` | `/appointments/{id}` | Update a scheduled appointment (admin/manager/receptionist) |
 | `PATCH` | `/appointments/{id}/status` | Change appointment status |
 | `DELETE` | `/appointments/{id}` | Delete an appointment (admin/manager/receptionist) |
+| `POST` | `/pets/{petId}/medical-records` | Create a medical record (admin/manager/veterinarian) |
+| `GET` | `/medical-records` | List/search medical records, scoped by role |
+| `GET` | `/medical-records/{id}` | Medical record details, scoped by role |
+| `PUT` | `/medical-records/{id}` | Update a medical record |
+| `DELETE` | `/medical-records/{id}` | Delete a medical record |
 | `POST` | `/pets` | Create a pet with category ids and optional attributes |
 | `GET` | `/pets` | List pets, including assigned categories |
-| `POST` | `/pets/filter` | Filter pets by text, species, age, vaccination and dates |
+| `POST` | `/pets/filter` | Filter pets by text, species, age and dates |
 | `GET` | `/pets/{id}` | Pet details, including categories and attachments |
 | `PUT` | `/pets/{id}` | Update a pet and re-sync category links |
 | `DELETE` | `/pets/{id}` | Delete a pet; links and attachments cascade |
@@ -285,8 +291,18 @@ GUID route values equal to `Guid.Empty` return `400` with a
 
 `GET /appointments` filters are listed in [Appointments](#appointments).
 
+`GET /medical-records`:
+
+- `petId`, `appointmentId`, `veterinarianId`;
+- `type`;
+- `title` (case-insensitive partial match);
+- `recordedAtFrom`, `recordedAtTo`;
+- `nextDueAtFrom`, `nextDueAtTo`;
+- `createdAtFrom`, `createdAtTo`;
+- `updatedAtFrom`, `updatedAtTo`.
+
 `POST /pets/filter` accepts `microchipId`, `name`, `species`, `ageYearsFrom`,
-`ageYearsTo`, `isVaccinated`, `createdAtFrom` and `createdAtTo`.
+`ageYearsTo`, `createdAtFrom` and `createdAtTo`.
 
 Date bounds are inclusive UTC values.
 
@@ -298,6 +314,9 @@ Date bounds are inclusive UTC values.
 - Pet description: required, 3–500 characters.
 - Pet microchip id: required, 3–255 characters, unique.
 - Pet category ids: required and non-empty.
+- Medical record title: 3–255 characters.
+- Medical record description: 3–2000 characters.
+- Medical record next due date must be after the recorded date.
 - Owner and veterinarian email values are unique when present.
 - Any id in a route or request body must be non-empty; `Guid.Empty` is rejected
   with `400 Bad Request`.
@@ -312,8 +331,8 @@ Date bounds are inclusive UTC values.
 | Successful delete | `204 No Content` |
 | Validation failure | `400 Bad Request` (`ValidationProblemDetails`) |
 | Authenticated but missing the required role | `403 Forbidden` |
-| Missing pet, owner, veterinarian, category, appointment, image or profile | `404 Not Found` |
-| Duplicate name/title/microchip/email, category in use, owner has pets, appointment overlap or invalid status transition | `409 Conflict` |
+| Missing pet, owner, veterinarian, category, appointment, medical record, image or profile | `404 Not Found` |
+| Duplicate name/title/microchip/email, category in use, owner has pets, appointment overlap, invalid status transition, medical record appointment/pet mismatch or veterinarian has medical records | `409 Conflict` |
 | Unexpected infrastructure failure | `500 Internal Server Error` |
 
 Reads outside the caller's ownership scope return `404 Not Found` rather than
@@ -370,6 +389,21 @@ objects. It does not join owners, categories or attachments.
 - `updatedAtFrom`, `updatedAtTo`
 
 `Id` and `Notes` are not filterable.
+
+### Medical records
+
+A medical record belongs to a pet and a veterinarian. `AppointmentId` is
+optional; when it is set, the appointment must belong to the same pet.
+`Vaccination` is a `MedicalRecordType`, not a separate entity. `NextDueAt`
+supports vaccination and follow-up reminders.
+
+Clinic staff can read all records. `Admin`, `Manager` and `Veterinarian` can
+create, update and delete medical records; a veterinarian can manage only their
+own records and can attach records only to their own appointments. A pet owner
+can read records for their own pets.
+
+The pet entity does not store a separate `IsVaccinated` flag. Vaccination history
+is represented by medical records, and `NextDueAt` can be used for reminders.
 
 ### Pet title
 
@@ -428,10 +462,11 @@ The integration suite:
   category-link synchronization, attributes persistence, cascade delete,
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks;
-- also covers veterinarian and appointment management, owner/veterinarian
-  linking, list filters, role-scoped access and transaction rollback.
+- also covers veterinarian and appointment management, medical records,
+  owner/veterinarian linking, list filters, role-scoped access and transaction
+  rollback.
 
-The suite currently contains 186 integration tests.
+The suite currently contains 224 integration tests.
 
 Useful checks:
 
@@ -469,13 +504,13 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
 4. For the image upload request, select `postman/sample.png` if Postman does not
    resolve the bundled path automatically.
 5. Requests are grouped by resource: Pet Categories, Owners, Veterinarians,
-   Pets, Appointments and Images. Most folders contain create, read, update and
-   delete requests. Owners and Veterinarians also contain self-service
-   requests; Images contains upload, list, download and delete.
+   Pets, Appointments, Medical Records and Images. Most folders contain create,
+   read, update and delete requests. Owners and Veterinarians also contain
+   self-service requests; Images contains upload, list, download and delete.
 
 The collection stores created ids in collection variables. When starting from
-an empty database, run Create Category, Create Owner, Create Veterinarian and
-Create Pet before Create Appointment.
+an empty database, run Create Category, Create Owner, Create Veterinarian,
+Create Pet and Create Appointment before Create Medical Record.
 
 The delete requests remove the data created in their folder. For a full demo
 run, skip the Delete requests until the end, or run only the create/read/update
