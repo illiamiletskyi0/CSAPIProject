@@ -13,10 +13,13 @@ public class PetCategoryLink
     {
     }
 
-    public PetCategoryLink(PetId petId, PetCategory petCategory)
+    private PetCategoryLink(PetId petId, PetCategory petCategory)
     {
         PetId = petId;
         PetCategoryId = petCategory.Id;
         PetCategory = petCategory;
     }
+
+    public static PetCategoryLink New(PetId petId, PetCategory petCategory)
+        => new(petId, petCategory);
 }

@@ -1,4 +1,5 @@
 using Application.Common.Interfaces.Auth;
+using Application.Common.Interfaces.Persistence;
 using Application.Common.Interfaces.Repositories;
 using Application.Pets.Exceptions;
 using Domain.Owners;
@@ -29,10 +30,39 @@ public class UpdatePetCommandHandler(
     IPetRepository petRepository,
     IOwnerRepository ownerRepository,
     IPetCategoryRepository categoryRepository,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    ITransactionManager transactionManager)
     : IRequestHandler<UpdatePetCommand, Either<PetException, Pet>>
 {
     public async Task<Either<PetException, Pet>> Handle(
+        UpdatePetCommand request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var transaction =
+                await transactionManager.BeginTransactionAsync(cancellationToken);
+
+            var result = await HandleCore(request, cancellationToken);
+
+            if (result.IsRight)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
+            return result;
+        }
+        catch (Exception exception)
+        {
+            return new PetUnhandledException(new PetId(request.Id), exception);
+        }
+    }
+
+    private async Task<Either<PetException, Pet>> HandleCore(
         UpdatePetCommand request,
         CancellationToken cancellationToken)
     {

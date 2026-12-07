@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Persistence;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
@@ -31,6 +32,7 @@ public static class ConfigurePersistenceServices
                 warnings.Ignore(RelationalEventId.PendingModelChangesWarning);
             }));
         services.AddScoped<ApplicationDbContextInitialiser>();
+        services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddRepositories();
     }
     private static void AddRepositories(this IServiceCollection services)

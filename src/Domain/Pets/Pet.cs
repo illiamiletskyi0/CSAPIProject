@@ -129,7 +129,7 @@ public class Pet
         {
             if (CategoryLinks.All(x => x.PetCategoryId != category.Id))
             {
-                CategoryLinks.Add(new PetCategoryLink(Id, category));
+                CategoryLinks.Add(PetCategoryLink.New(Id, category));
             }
         }
     }

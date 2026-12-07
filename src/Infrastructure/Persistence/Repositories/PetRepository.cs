@@ -135,20 +135,8 @@ public class PetRepository(ApplicationDbContext context) : IPetRepository, IPetQ
 
     public async Task<Pet> Update(Pet pet, CancellationToken cancellationToken)
     {
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-            await LoadOwnerAsync(pet, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
-
+        await context.SaveChangesAsync(cancellationToken);
+        await LoadOwnerAsync(pet, cancellationToken);
         return pet;
     }
 
