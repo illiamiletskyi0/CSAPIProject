@@ -320,6 +320,19 @@ appointment fields, including `Reason`, `Notes`, `CreatedAt` and `UpdatedAt`.
 scalar fields as nested `AppointmentPetDto` and `AppointmentVeterinarianDto`
 objects. It does not join owners, categories or attachments.
 
+`GET /appointments` supports query filters:
+
+- `petId`
+- `veterinarianId`
+- `status`
+- `scheduledAtFrom`, `scheduledAtTo`
+- `durationMinutes`
+- `reason` (case-insensitive partial match)
+- `createdAtFrom`, `createdAtTo`
+- `updatedAtFrom`, `updatedAtTo`
+
+`Id` and `Notes` are not filterable.
+
 ### Pet title
 
 The pet title is always present, unique and 3-255 characters long. When a client
@@ -378,7 +391,7 @@ The integration suite:
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks.
 
-The suite currently contains 158 integration tests.
+The suite currently contains 185 integration tests.
 
 Useful checks:
 
