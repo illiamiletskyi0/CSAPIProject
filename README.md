@@ -429,9 +429,9 @@ The integration suite:
   image upload/download/delete, notification, validation, CORS, authentication
   and role checks;
 - also covers veterinarian and appointment management, owner/veterinarian
-  linking, list filters and role-scoped access.
+  linking, list filters, role-scoped access and transaction rollback.
 
-The suite currently contains 185 integration tests.
+The suite currently contains 186 integration tests.
 
 Useful checks:
 

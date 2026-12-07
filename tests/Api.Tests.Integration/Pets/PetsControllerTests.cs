@@ -1,11 +1,18 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Api.Dtos;
+using Application.Common.Interfaces.Persistence;
 using Domain.Owners;
 using Domain.PetCategories;
 using Domain.Pets;
 using FluentAssertions;
+using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tests.Common;
 using Tests.Data.Owners;
 using Tests.Data.PetCategories;
@@ -384,6 +391,57 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         dbPet.Attributes.Should().Be(request.Attributes);
         dbPet.UpdatedAt.Should().NotBeNull();
         dbPet.UpdatedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    [Fact]
+    public async Task ShouldRollbackPetUpdateWhenCommitFails()
+    {
+        // Arrange
+        var originalTitle = _secondTestPet.Title;
+        var originalDescription = _secondTestPet.Description;
+
+        using var factory = Factory
+            .WithTestAuth()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<ITransactionManager>();
+                    services.AddScoped<ITransactionManager>(provider =>
+                        new FailingCommitTransactionManager(
+                            new TransactionManager(
+                                provider.GetRequiredService<ApplicationDbContext>())));
+                });
+            });
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue(TestAuthHandler.SchemeName);
+
+        var request = new UpdatePetDto(
+            _testOwner.Id.Value,
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            _thirdTestPet.IsVaccinated,
+            CategoryIds: _categoryIds,
+            Attributes: _thirdTestPet.Attributes,
+            "PET-ROLLBACK-0001");
+
+        // Act
+        var response = await client.PutAsJsonAsync(_petRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+
+        Context.ChangeTracker.Clear();
+        var dbPet = await Context.Pets
+            .AsNoTracking()
+            .SingleAsync(x => x.Id == _secondTestPet.Id);
+        dbPet.Title.Should().Be(originalTitle);
+        dbPet.Description.Should().Be(originalDescription);
+        dbPet.UpdatedAt.Should().BeNull();
     }
 
     [Fact]
@@ -990,5 +1048,29 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         var filteredDtos = responseDtos!;
         filteredDtos.Should().HaveCount(2);
         filteredDtos.Should().OnlyContain(x => x.CreatedAt >= from && x.CreatedAt <= to);
+    }
+
+    private sealed class FailingCommitTransactionManager(
+        ITransactionManager inner) : ITransactionManager
+    {
+        public async Task<ITransactionScope> BeginTransactionAsync(
+            CancellationToken cancellationToken)
+        {
+            var scope = await inner.BeginTransactionAsync(cancellationToken);
+            return new FailingCommitTransactionScope(scope);
+        }
+    }
+
+    private sealed class FailingCommitTransactionScope(
+        ITransactionScope inner) : ITransactionScope
+    {
+        public Task CommitAsync(CancellationToken cancellationToken)
+            => throw new InvalidOperationException(
+                "Commit failed for the rollback test.");
+
+        public Task RollbackAsync(CancellationToken cancellationToken)
+            => inner.RollbackAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
 }
