@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Api.Dtos;
 using Application.Common.Interfaces.Persistence;
+using Domain.Attachments;
 using Domain.Owners;
 using Domain.PetCategories;
 using Domain.Pets;
@@ -95,6 +96,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: "PET-CREATED-0001",
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -104,7 +106,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         response.IsSuccessStatusCode.Should().BeTrue();
         var responseDto = await response.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
         responseDto.Should().NotBeNull();
-        responseDto!.Title.Should().StartWith("PET-");
+        responseDto!.Title.Should().Be("PET-CREATED-0001");
         responseDto.Owner.Id.Should().Be(_testOwner.Id.Value);
         responseDto.Owner.FullName.Should().Be(_testOwner.FullName);
         responseDto.Categories.Should().ContainSingle(x => x.Id == _firstCategory.Id.Value);
@@ -145,6 +147,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: "PET-NOTIFIED-0001",
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -166,43 +169,6 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ShouldGenerateUniquePetTitles()
-    {
-        // Arrange
-        var firstRequest = new CreatePetDto(
-            _testOwner.Id.Value,
-            "333333333333333",
-            _firstTestPet.Description,
-            _firstTestPet.Name,
-            _firstTestPet.Species,
-            _firstTestPet.AgeYears,
-            CategoryIds: _categoryIds,
-            Attributes: _firstTestPet.Attributes);
-
-        var secondRequest = firstRequest with
-        {
-            MicrochipId = "444444444444444"
-        };
-
-        // Act
-        var firstResponse = await Client.PostAsJsonAsync(_petsRoute, firstRequest, JsonOptions);
-        var secondResponse = await Client.PostAsJsonAsync(_petsRoute, secondRequest, JsonOptions);
-
-        // Assert
-        firstResponse.StatusCode.Should().Be(HttpStatusCode.Created);
-        secondResponse.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var firstPet = await firstResponse.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
-        var secondPet = await secondResponse.Content.ReadFromJsonAsync<PetDto>(JsonOptions);
-
-        firstPet.Should().NotBeNull();
-        secondPet.Should().NotBeNull();
-        firstPet!.Title.Should().StartWith("PET-");
-        secondPet!.Title.Should().StartWith("PET-");
-        firstPet.Title.Should().NotBe(secondPet.Title);
-    }
-
-    [Fact]
     public async Task ShouldCreatePetWithProvidedTitle()
     {
         // Arrange
@@ -214,8 +180,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             Species.Dog,
             3,
             CategoryIds: _categoryIds,
-            Attributes: new PetAttributes("Labrador", 12.5m, null),
-            "PET-CUSTOM-0001");
+            Title: "PET-CUSTOM-0001",
+            Attributes: new PetAttributes("Labrador", 12.5m, null));
 
         // Act
         var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
@@ -242,6 +208,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: "PET-MICROCHIP-CONFLICT",
             Attributes: _secondTestPet.Attributes);
 
         // Act
@@ -269,8 +236,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _secondTestPet.Species,
             _secondTestPet.AgeYears,
             CategoryIds: _categoryIds,
-            Attributes: _secondTestPet.Attributes,
-            _secondTestPet.Title);
+            Title: _secondTestPet.Title,
+            Attributes: _secondTestPet.Attributes);
 
         // Act
         var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
@@ -294,8 +261,31 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: _categoryIds,
-            Attributes: _firstTestPet.Attributes,
-            "ab");
+            Title: "ab",
+            Attributes: _firstTestPet.Attributes);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Context.Pets.AsNoTracking().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreatePetBecauseTitleIsInvalidAfterTrim()
+    {
+        // Arrange
+        var request = new CreatePetDto(
+            _testOwner.Id.Value,
+            "555555555555556",
+            _firstTestPet.Description,
+            _firstTestPet.Name,
+            _firstTestPet.Species,
+            _firstTestPet.AgeYears,
+            CategoryIds: _categoryIds,
+            Title: " ab ",
+            Attributes: _firstTestPet.Attributes);
 
         // Act
         var response = await Client.PostAsJsonAsync(_petsRoute, request, JsonOptions);
@@ -317,6 +307,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             0,
             CategoryIds: _categoryIds,
+            Title: "PET-INVALID-AGE",
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -339,8 +330,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: _categoryIds,
-            Attributes: _thirdTestPet.Attributes,
-            "PET-UPDATED-0001");
+            Title: "PET-UPDATED-0001",
+            Attributes: _thirdTestPet.Attributes);
 
         // Act
         var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
@@ -412,8 +403,8 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: _categoryIds,
-            Attributes: _thirdTestPet.Attributes,
-            "PET-ROLLBACK-0001");
+            Title: "PET-ROLLBACK-0001",
+            Attributes: _thirdTestPet.Attributes);
 
         // Act
         var response = await client.PutAsJsonAsync(_petRoute, request, JsonOptions);
@@ -442,6 +433,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: _secondTestPet.Title,
             Attributes: _thirdTestPet.Attributes);
 
         // Act
@@ -471,6 +463,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: [_secondCategory.Id.Value],
+            Title: _secondTestPet.Title,
             Attributes: _thirdTestPet.Attributes);
 
         // Act
@@ -506,6 +499,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: [missingCategoryId],
+            Title: "PET-MISSING-CATEGORY",
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -530,6 +524,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: [],
+            Title: "PET-EMPTY-CATEGORIES",
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -553,6 +548,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: [missingCategoryId],
+            Title: _secondTestPet.Title,
             Attributes: _thirdTestPet.Attributes);
 
         // Act
@@ -579,6 +575,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _firstTestPet.Species,
             _firstTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: _secondTestPet.Title,
             Attributes: _firstTestPet.Attributes);
 
         // Act
@@ -624,14 +621,40 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: _categoryIds,
-            Attributes: _thirdTestPet.Attributes,
-            _firstTestPet.Title);
+            Title: _firstTestPet.Title,
+            Attributes: _thirdTestPet.Attributes);
 
         // Act
         var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var dbPet = await Context.Pets.AsNoTracking().SingleAsync(x => x.Id == _secondTestPet.Id);
+        dbPet.Title.Should().Be(_secondTestPet.Title);
+        dbPet.MicrochipId.Should().Be(_secondTestPet.MicrochipId);
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdatePetBecauseTitleIsInvalidAfterTrim()
+    {
+        // Arrange
+        var request = new UpdatePetDto(
+            _testOwner.Id.Value,
+            _thirdTestPet.MicrochipId,
+            _thirdTestPet.Description,
+            _thirdTestPet.Name,
+            _thirdTestPet.Species,
+            _thirdTestPet.AgeYears,
+            CategoryIds: _categoryIds,
+            Title: " ab ",
+            Attributes: _thirdTestPet.Attributes);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_petRoute, request, JsonOptions);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var dbPet = await Context.Pets.AsNoTracking().SingleAsync(x => x.Id == _secondTestPet.Id);
         dbPet.Title.Should().Be(_secondTestPet.Title);
@@ -650,6 +673,7 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
             _thirdTestPet.Species,
             _thirdTestPet.AgeYears,
             CategoryIds: _categoryIds,
+            Title: "PET-NOT-FOUND",
             Attributes: _thirdTestPet.Attributes);
 
         // Act
@@ -674,6 +698,17 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
     public async Task ShouldDeletePet()
     {
         // Arrange
+        var attachment = Attachment.New(
+            AttachmentId.New(),
+            _secondTestPet.Id,
+            "pet.png",
+            $"{_secondTestPet.Id.Value}/{Guid.NewGuid()}.png",
+            "image/png",
+            3);
+        await Context.Attachments.AddAsync(attachment);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
         // Act
         var response = await Client.DeleteAsync(_petRoute);
 
@@ -681,6 +716,9 @@ public class PetsControllerTests : BaseIntegrationTest, IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Context.Pets.AsNoTracking().AnyAsync(x => x.Id == _secondTestPet.Id)).Should().BeFalse();
         (await Context.Set<PetCategoryLink>().AsNoTracking()
+                .AnyAsync(x => x.PetId == _secondTestPet.Id))
+            .Should().BeFalse();
+        (await Context.Attachments.AsNoTracking()
                 .AnyAsync(x => x.PetId == _secondTestPet.Id))
             .Should().BeFalse();
     }

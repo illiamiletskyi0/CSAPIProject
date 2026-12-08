@@ -37,6 +37,7 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
+            .UseEnvironment("Test")
             .ConfigureAppConfiguration((_, config) =>
             {
                 config

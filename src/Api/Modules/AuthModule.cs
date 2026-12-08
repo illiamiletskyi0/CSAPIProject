@@ -1,5 +1,7 @@
 using Application.Common.Interfaces.Auth;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Api.Modules;
@@ -8,31 +10,50 @@ public static class AuthModule
 {
     public static IServiceCollection AddClerkAuth(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IWebHostEnvironment environment)
     {
         var settings = configuration
             .GetSection("Clerk")
             .Get<ClerkSettings>() ?? new ClerkSettings();
+        var authSettings = configuration
+            .GetSection("Auth")
+            .Get<AuthSettings>() ?? new AuthSettings();
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         services.Configure<ClerkSettings>(configuration.GetSection("Clerk"));
+        services.Configure<AuthSettings>(configuration.GetSection("Auth"));
 
-        services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.Authority = settings.Authority;
-                options.Audience = settings.Audience;
-                options.MapInboundClaims = false;
-                options.TokenValidationParameters = new TokenValidationParameters
+        var useDevelopmentAuthentication = environment.IsDevelopment() &&
+                                           authSettings.UseDevelopmentAuthentication;
+
+        if (useDevelopmentAuthentication)
+        {
+            services
+                .AddAuthentication(defaultScheme: DevelopmentAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, DevelopmentAuthenticationHandler>(
+                    DevelopmentAuthenticationHandler.SchemeName,
+                    _ => { });
+        }
+        else
+        {
+            services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
                 {
-                    ValidateAudience = !string.IsNullOrWhiteSpace(settings.Audience),
-                    ValidAudience = settings.Audience,
-                    NameClaimType = "sub",
-                    RoleClaimType = "role"
-                };
-            });
+                    options.Authority = settings.Authority;
+                    options.Audience = settings.Audience;
+                    options.MapInboundClaims = false;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateAudience = !string.IsNullOrWhiteSpace(settings.Audience),
+                        ValidAudience = settings.Audience,
+                        NameClaimType = "sub",
+                        RoleClaimType = "role"
+                    };
+                });
+        }
 
         services
             .AddAuthorizationBuilder()

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Tests.Common;
 using Xunit;
 
@@ -50,6 +52,28 @@ public class AuthTests : BaseIntegrationTest
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task ShouldUseDevelopmentAuthenticationWhenEnabled()
+    {
+        // Arrange
+        using var factory = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Auth:UseDevelopmentAuthentication"] = "true"
+                }));
+        });
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("pets");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

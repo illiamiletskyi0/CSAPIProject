@@ -72,6 +72,11 @@ docker compose up --build
 - Swagger UI: <http://localhost:5080/swagger>
 - PostgreSQL: `localhost:5433`
 
+In Development the API auto-authenticates as a local `Admin`, so no Clerk token
+is required for Swagger or Postman. Set
+`AUTH_USE_DEVELOPMENT_AUTHENTICATION=false` in `.env` to exercise real Clerk
+tokens.
+
 The API applies EF Core migrations automatically on startup. The database is
 stored in the Compose `postgres_data` volume (named `vet-clinic_postgres_data`
 by default). Change host ports with `API_PORT` and `POSTGRES_PORT` in `.env`.
@@ -92,7 +97,8 @@ docker compose down -v
 
 Requirements: .NET 10 SDK and a reachable PostgreSQL instance.
 
-Configure secrets with user-secrets (never commit them):
+Development authentication is enabled by default, so Clerk is optional locally.
+Configure external-service secrets with user-secrets (never commit them):
 
 ```bash
 cd src/Api
@@ -112,6 +118,8 @@ dotnet user-secrets set "Smtp:FromAddress" "<gmail-address>"
 dotnet user-secrets set "Smtp:FromName" "Vet Clinic"
 dotnet user-secrets set "Smtp:UseStartTls" "true"
 
+# Optional: disable the Development Admin identity and use real Clerk tokens.
+dotnet user-secrets set "Auth:UseDevelopmentAuthentication" "false"
 dotnet user-secrets set "Clerk:Authority" "https://<instance>.clerk.accounts.dev"
 dotnet user-secrets set "Clerk:Audience" ""
 ```
@@ -144,6 +152,7 @@ Settings are bound to strongly-typed classes:
 | `Attachments` | `AttachmentOptions` | Upload size and allowed image types |
 | `Cors` | `CorsSettings` | Browser origins allowed to call the API |
 | `Clerk` | `ClerkSettings` | Clerk OIDC authority and optional audience |
+| `Auth` | `AuthSettings` | Development-only auto-authentication switch |
 
 Default values live in `src/Api/appsettings.json`. Real credentials belong in
 user-secrets or in `.env` for Docker Compose. `.env` is ignored by Git.
@@ -169,7 +178,13 @@ Create a private bucket with S3-compatible access, then set:
 
 ### Clerk
 
-The API validates Clerk session tokens as JWT Bearer tokens.
+In Development, `Auth:UseDevelopmentAuthentication=true` registers a local
+authentication handler that signs every request in as `Admin`. This keeps
+Swagger and Postman usable without a Clerk instance.
+
+To validate real Clerk session tokens, set
+`Auth:UseDevelopmentAuthentication=false` and configure the values below. The
+API then validates Clerk tokens as JWT Bearer tokens.
 
 Set:
 
@@ -219,8 +234,9 @@ generated from an active session.
 
 ## API
 
-All routes are relative to the API base URL. Every controller requires a Clerk
-Bearer token:
+All routes are relative to the API base URL. In Development the API
+auto-authenticates as a local `Admin`, so no header is needed. When development
+authentication is disabled, every controller requires a Clerk Bearer token:
 
 ```http
 Authorization: Bearer <clerk-session-token>
@@ -265,7 +281,7 @@ GUID route values equal to `Guid.Empty` return `400` with a
 | `GET` | `/medical-records/{id}` | Medical record details, scoped by role |
 | `PUT` | `/medical-records/{id}` | Update a medical record |
 | `DELETE` | `/medical-records/{id}` | Delete a medical record |
-| `POST` | `/pets` | Create a pet with category ids and optional attributes |
+| `POST` | `/pets` | Create a pet with a title, category ids and optional attributes |
 | `GET` | `/pets` | List pets, including assigned categories |
 | `POST` | `/pets/filter` | Filter pets by text, species, age and dates |
 | `GET` | `/pets/{id}` | Pet details, including categories and attachments |
@@ -309,8 +325,7 @@ Date bounds are inclusive UTC values.
 ### Validation
 
 - Category name: required, max 255 characters, unique.
-- Pet title: generated when omitted; when supplied, 3–255 characters and
-  unique.
+- Pet title: required, 3–255 characters after trimming, unique.
 - Pet description: required, 3–500 characters.
 - Pet microchip id: required, 3–255 characters, unique.
 - Pet category ids: required and non-empty.
@@ -407,15 +422,10 @@ is represented by medical records, and `NextDueAt` can be used for reminders.
 
 ### Pet title
 
-The pet title is always present, unique and 3-255 characters long. When a client
-omits `title` on `POST /pets`, the API generates one in the form:
-
-```text
-PET-{UTC timestamp}-{4 random characters}
-```
-
-A client may supply `title` explicitly. On `PUT /pets/{id}`, `title` is optional:
-if omitted, the current title is kept; if supplied, it must be valid and unique.
+The pet title is required on both `POST /pets` and `PUT /pets/{id}`. It must be
+unique and contain 3-255 characters after leading and trailing whitespace is
+trimmed. A missing, empty or too-short title returns `400 Bad Request` with a
+`ValidationProblemDetails` body.
 
 ### Images
 
@@ -466,7 +476,7 @@ The integration suite:
   owner/veterinarian linking, list filters, role-scoped access and transaction
   rollback.
 
-The suite currently contains 224 integration tests.
+The suite currently contains 229 integration tests.
 
 Useful checks:
 
@@ -482,7 +492,8 @@ Import `postman/VetClinic.postman_collection.json` into Postman.
 
 1. Set the collection variable `baseUrl` to the running API, for example
    `http://localhost:5080`.
-2. Fill the Clerk Setup variables:
+2. In Development, skip the Clerk Setup folder: the API authenticates requests
+   as a local `Admin`. For other environments, fill the Clerk Setup variables:
    - `clerkSecretKey` - Clerk Secret Key;
    - `clerkEmail` - email of the Clerk user to test;
    - `clerkRole` - `Admin`, `Manager`, `Veterinarian` or `Receptionist`;

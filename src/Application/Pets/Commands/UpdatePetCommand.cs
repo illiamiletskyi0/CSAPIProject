@@ -16,7 +16,7 @@ public record UpdatePetCommand : IRequest<Either<PetException, Pet>>
     public required Guid Id { get; init; }
     public required OwnerId OwnerId { get; init; }
     public required IReadOnlyCollection<Guid> CategoryIds { get; init; }
-    public string? Title { get; init; }
+    public required string Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
     public required string Name { get; init; }
@@ -130,9 +130,11 @@ public class UpdatePetCommandHandler(
             return new PetCategoriesNotFoundException(missingIds);
         }
 
+        var title = request.Title.Trim();
+
         return await CheckDuplicates(
                 pet,
-                request.Title,
+                title,
                 request.MicrochipId,
                 cancellationToken)
             .BindAsync(_ => UpdateEntity(
@@ -140,17 +142,16 @@ public class UpdatePetCommandHandler(
                 request,
                 owner,
                 categories,
-                ResolveTitle(pet, request.Title),
+                title,
                 cancellationToken));
     }
 
     private async Task<Either<PetException, Unit>> CheckDuplicates(
         Pet currentPet,
-        string? requestedTitle,
+        string title,
         string microchipId,
         CancellationToken cancellationToken)
     {
-        var title = ResolveTitle(currentPet, requestedTitle);
         var existingByTitle = await petRepository.GetByTitle(title, cancellationToken);
 
         return await existingByTitle.MatchAsync(
@@ -235,11 +236,6 @@ public class UpdatePetCommandHandler(
 
         return (categories, missingIds);
     }
-
-    private static string ResolveTitle(Pet pet, string? requestedTitle)
-        => string.IsNullOrWhiteSpace(requestedTitle)
-            ? pet.Title
-            : requestedTitle.Trim();
 
     private async Task<Option<Owner>> GetCurrentOwnerAsync(
         CancellationToken cancellationToken)

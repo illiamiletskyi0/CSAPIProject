@@ -101,8 +101,8 @@ public record CreatePetDto(
     Species Species,
     int AgeYears,
     IReadOnlyCollection<Guid> CategoryIds,
-    PetAttributes? Attributes = null,
-    string? Title = null);
+    string Title,
+    PetAttributes? Attributes = null);
 
 public record UpdatePetDto(
     Guid OwnerId,
@@ -112,8 +112,8 @@ public record UpdatePetDto(
     Species Species,
     int AgeYears,
     IReadOnlyCollection<Guid> CategoryIds,
-    PetAttributes? Attributes = null,
-    string? Title = null);
+    string Title,
+    PetAttributes? Attributes = null);
 
 public record SearchPetDto(
     string? MicrochipId = null,

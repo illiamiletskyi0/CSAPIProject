@@ -4,7 +4,7 @@ using Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.SetupServices(builder.Configuration);
-builder.Services.AddClerkAuth(builder.Configuration);
+builder.Services.AddClerkAuth(builder.Configuration, builder.Environment);
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddEndpointsApiExplorer();

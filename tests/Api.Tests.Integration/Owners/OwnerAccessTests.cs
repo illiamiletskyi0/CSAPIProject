@@ -154,6 +154,7 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             Species.Dog,
             1,
             CategoryIds: [_category.Id.Value],
+            Title: "PET-CLIENT-CREATED",
             Attributes: PetAttributes.Empty());
 
         // Act
@@ -311,7 +312,8 @@ public class OwnerAccessTests : BaseIntegrationTest, IAsyncLifetime
             "No Owner Pet",
             Species.Cat,
             1,
-            CategoryIds: [_category.Id.Value]);
+            CategoryIds: [_category.Id.Value],
+            Title: "PET-NO-OWNER");
 
         // Act
         var listResponse = await client.GetAsync("pets");

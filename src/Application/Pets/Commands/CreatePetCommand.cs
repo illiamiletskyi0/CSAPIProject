@@ -15,7 +15,7 @@ public record CreatePetCommand : IRequest<Either<PetException, Pet>>
 {
     public required OwnerId OwnerId { get; init; }
     public required IReadOnlyCollection<Guid> CategoryIds { get; init; }
-    public string? Title { get; init; }
+    public required string Title { get; init; }
     public required string MicrochipId { get; init; }
     public required string Description { get; init; }
     public required string Name { get; init; }
@@ -77,10 +77,7 @@ public class CreatePetCommandHandler(
         IReadOnlyList<PetCategory> categories,
         CancellationToken cancellationToken)
     {
-        var title = string.IsNullOrWhiteSpace(request.Title)
-            ? GenerateTitle()
-            : request.Title.Trim();
-
+        var title = request.Title.Trim();
         var existingByTitle = await petRepository.GetByTitle(title, cancellationToken);
 
         return await existingByTitle.MatchAsync(
@@ -142,14 +139,6 @@ public class CreatePetCommandHandler(
                 createdPet.CreatedAt));
 
         return createdPet;
-    }
-
-    private static string GenerateTitle()
-    {
-        var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd-HH-mm-ss-fff");
-        var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
-
-        return $"PET-{timestamp}-{suffix}";
     }
 
     private async Task<Option<Owner>> GetCurrentOwnerAsync(
