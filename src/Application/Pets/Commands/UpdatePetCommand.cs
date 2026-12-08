@@ -68,39 +68,32 @@ public class UpdatePetCommandHandler(
         var petId = new PetId(request.Id);
         var pet = await petRepository.GetById(petId, cancellationToken);
 
-        if (pet.IsNone)
+        return await pet.MatchAsync(
+            entity => ResolveOwnerAndUpdate(entity, request, cancellationToken),
+            () => new PetNotFoundException(petId));
+    }
+
+    private async Task<Either<PetException, Pet>> ResolveOwnerAndUpdate(
+        Pet pet,
+        UpdatePetCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.IsStaff)
         {
-            return new PetNotFoundException(petId);
+            return await UpdateWithOwnerCheck(pet, request, cancellationToken);
         }
 
-        var entity = pet.Match(x => x, () => null!);
-        var ownerId = request.OwnerId;
+        var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
 
-        if (!currentUser.IsStaff)
-        {
-            var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
-
-            if (currentOwner.IsNone)
-            {
-                return new PetNotFoundException(petId);
-            }
-
-            var owner = currentOwner.Match(x => x, () => null!);
-
-            if (entity.OwnerId != owner.Id)
-            {
-                return new PetNotFoundException(petId);
-            }
-
-            ownerId = owner.Id;
-        }
-
-        var normalizedRequest = request with { OwnerId = ownerId };
-
-        return await UpdateWithOwnerCheck(
-            entity,
-            normalizedRequest,
-            cancellationToken);
+        return await currentOwner.MatchAsync(
+            owner => owner.Id == pet.OwnerId
+                ? UpdateWithOwnerCheck(
+                    pet,
+                    request with { OwnerId = owner.Id },
+                    cancellationToken)
+                : Task.FromResult<Either<PetException, Pet>>(
+                    new PetNotFoundException(pet.Id)),
+            () => new PetNotFoundException(pet.Id));
     }
 
     private async Task<Either<PetException, Pet>> UpdateWithOwnerCheck(
@@ -121,29 +114,24 @@ public class UpdatePetCommandHandler(
         Owner owner,
         CancellationToken cancellationToken)
     {
-        var (categories, missingIds) = await ResolveCategories(
+        var title = request.Title.Trim();
+        var categories = ResolveCategories(
             request.CategoryIds,
             cancellationToken);
 
-        if (missingIds.Count > 0)
-        {
-            return new PetCategoriesNotFoundException(missingIds);
-        }
-
-        var title = request.Title.Trim();
-
-        return await CheckDuplicates(
-                pet,
-                title,
-                request.MicrochipId,
-                cancellationToken)
-            .BindAsync(_ => UpdateEntity(
-                pet,
-                request,
-                owner,
-                categories,
-                title,
-                cancellationToken));
+        return await categories.BindAsync(resolvedCategories =>
+            CheckDuplicates(
+                    pet,
+                    title,
+                    request.MicrochipId,
+                    cancellationToken)
+                .BindAsync(_ => UpdateEntity(
+                    pet,
+                    request,
+                    owner,
+                    resolvedCategories,
+                    title,
+                    cancellationToken)));
     }
 
     private async Task<Either<PetException, Unit>> CheckDuplicates(
@@ -212,9 +200,7 @@ public class UpdatePetCommandHandler(
         }
     }
 
-    private async Task<(
-        IReadOnlyList<PetCategory> Categories,
-        IReadOnlyCollection<PetCategoryId> MissingIds)> ResolveCategories(
+    private async Task<Either<PetException, IReadOnlyList<PetCategory>>> ResolveCategories(
         IReadOnlyCollection<Guid> categoryIds,
         CancellationToken cancellationToken)
     {
@@ -225,7 +211,8 @@ public class UpdatePetCommandHandler(
 
         if (requestedIds.Count == 0)
         {
-            return ([], []);
+            return Either<PetException, IReadOnlyList<PetCategory>>.Right(
+                Array.Empty<PetCategory>());
         }
 
         var categories = await categoryRepository.GetByIds(requestedIds, cancellationToken);
@@ -234,7 +221,13 @@ public class UpdatePetCommandHandler(
             .Where(id => !foundIds.Contains(id))
             .ToList();
 
-        return (categories, missingIds);
+        if (missingIds.Count > 0)
+        {
+            return Either<PetException, IReadOnlyList<PetCategory>>.Left(
+                new PetCategoriesNotFoundException(missingIds));
+        }
+
+        return Either<PetException, IReadOnlyList<PetCategory>>.Right(categories);
     }
 
     private async Task<Option<Owner>> GetCurrentOwnerAsync(

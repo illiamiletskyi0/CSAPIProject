@@ -245,6 +245,10 @@ Authorization: Bearer <clerk-session-token>
 GUID route values equal to `Guid.Empty` return `400` with a
 `ValidationProblemDetails` body.
 
+The requirements table lists `PUT /{items}`; this API uses `PUT /pets/{id}` so the
+route identifies the resource being updated. That is the standard REST form and
+makes the `404` case for an unknown item unambiguous.
+
 | Method | Route | Description |
 | --- | --- | --- |
 | `POST` | `/pet-categories` | Create a category |

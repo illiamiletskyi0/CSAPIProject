@@ -30,19 +30,28 @@ public class DeletePetCommandHandler(
         var petId = new PetId(request.Id);
         var pet = await petRepository.GetById(petId, cancellationToken);
 
-        if (pet.IsNone)
+        return await pet.MatchAsync(
+            entity => DeleteIfAllowed(entity, cancellationToken),
+            () => new PetNotFoundException(petId));
+    }
+
+    private async Task<Either<PetException, Pet>> DeleteIfAllowed(
+        Pet pet,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.IsStaff)
         {
-            return new PetNotFoundException(petId);
+            return await DeleteEntity(pet, cancellationToken);
         }
 
-        var entity = pet.Match(x => x, () => null!);
+        var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
 
-        if (!currentUser.IsStaff && !await IsOwnedByCurrentUser(entity, cancellationToken))
-        {
-            return new PetNotFoundException(petId);
-        }
-
-        return await DeleteEntity(entity, cancellationToken);
+        return await currentOwner.MatchAsync(
+            owner => owner.Id == pet.OwnerId
+                ? DeleteEntity(pet, cancellationToken)
+                : Task.FromResult<Either<PetException, Pet>>(
+                    new PetNotFoundException(pet.Id)),
+            () => new PetNotFoundException(pet.Id));
     }
 
     private async Task<Either<PetException, Pet>> DeleteEntity(
@@ -76,21 +85,16 @@ public class DeletePetCommandHandler(
         return pet;
     }
 
-    private async Task<bool> IsOwnedByCurrentUser(
-        Pet pet,
+    private async Task<Option<Owner>> GetCurrentOwnerAsync(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(currentUser.UserId))
         {
-            return false;
+            return Option<Owner>.None;
         }
 
-        var owner = await ownerRepository.GetByExternalUserId(
+        return await ownerRepository.GetByExternalUserId(
             currentUser.UserId,
             cancellationToken);
-
-        return owner.Match(
-            x => x.Id == pet.OwnerId,
-            () => false);
     }
 }

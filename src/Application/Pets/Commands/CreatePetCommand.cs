@@ -36,22 +36,25 @@ public class CreatePetCommandHandler(
         CreatePetCommand request,
         CancellationToken cancellationToken)
     {
-        var ownerId = request.OwnerId;
-
-        if (!currentUser.IsStaff)
+        if (currentUser.IsStaff)
         {
-            var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
-
-            if (currentOwner.IsNone)
-            {
-                return new PetOwnerProfileNotFoundException();
-            }
-
-            ownerId = currentOwner.Match(x => x.Id, () => OwnerId.Empty());
+            return await CreateForOwner(request, request.OwnerId, cancellationToken);
         }
 
-        var normalizedRequest = request with { OwnerId = ownerId };
+        var currentOwner = await GetCurrentOwnerAsync(cancellationToken);
+
+        return await currentOwner.MatchAsync(
+            owner => CreateForOwner(request, owner.Id, cancellationToken),
+            () => new PetOwnerProfileNotFoundException());
+    }
+
+    private async Task<Either<PetException, Pet>> CreateForOwner(
+        CreatePetCommand request,
+        OwnerId ownerId,
+        CancellationToken cancellationToken)
+    {
         var owner = await ownerRepository.GetById(ownerId, cancellationToken);
+        var normalizedRequest = request with { OwnerId = ownerId };
 
         return await owner.MatchAsync(
             _ => CreateWithCategories(normalizedRequest, cancellationToken),
@@ -62,14 +65,10 @@ public class CreatePetCommandHandler(
         CreatePetCommand request,
         CancellationToken cancellationToken)
     {
-        var (categories, missingIds) = await ResolveCategories(request.CategoryIds, cancellationToken);
+        var categories = ResolveCategories(request.CategoryIds, cancellationToken);
 
-        if (missingIds.Count > 0)
-        {
-            return new PetCategoriesNotFoundException(missingIds);
-        }
-
-        return await CreateWithUniqueTitle(request, categories, cancellationToken);
+        return await categories.BindAsync(resolvedCategories =>
+            CreateWithUniqueTitle(request, resolvedCategories, cancellationToken));
     }
 
     private async Task<Either<PetException, Pet>> CreateWithUniqueTitle(
@@ -154,9 +153,7 @@ public class CreatePetCommandHandler(
             cancellationToken);
     }
 
-    private async Task<(
-        IReadOnlyList<PetCategory> Categories,
-        IReadOnlyCollection<PetCategoryId> MissingIds)> ResolveCategories(
+    private async Task<Either<PetException, IReadOnlyList<PetCategory>>> ResolveCategories(
         IReadOnlyCollection<Guid> categoryIds,
         CancellationToken cancellationToken)
     {
@@ -167,7 +164,8 @@ public class CreatePetCommandHandler(
 
         if (requestedIds.Count == 0)
         {
-            return ([], []);
+            return Either<PetException, IReadOnlyList<PetCategory>>.Right(
+                Array.Empty<PetCategory>());
         }
 
         var categories = await categoryRepository.GetByIds(requestedIds, cancellationToken);
@@ -176,6 +174,12 @@ public class CreatePetCommandHandler(
             .Where(id => !foundIds.Contains(id))
             .ToList();
 
-        return (categories, missingIds);
+        if (missingIds.Count > 0)
+        {
+            return Either<PetException, IReadOnlyList<PetCategory>>.Left(
+                new PetCategoriesNotFoundException(missingIds));
+        }
+
+        return Either<PetException, IReadOnlyList<PetCategory>>.Right(categories);
     }
 }
